@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Estudos de cibersegurança · Blue e Red team</title>
+<title>Cyber Study</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%2250%22 height=%22100%22 fill=%22%235b9dff%22/><rect x=%2250%22 width=%2250%22 height=%22100%22 fill=%22%23ff5a5f%22/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -262,20 +262,34 @@
   .acc-list .tag { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .5rem; }
   .gate .field { text-align: left; margin-bottom: .75rem; }
   .gate .err { min-height: 1.2rem; margin-bottom: .25rem; }
+  [data-kind="chat"] .filters, [data-kind="chat"] #count, [data-kind="chat"] #list, [data-kind="chat"] .prog, [data-kind="chat"] #cats, [data-kind="chat"] #catTitle { display: none; }
+  html:not([data-kind="chat"]) #chat { display: none; }
+  [data-custom="1"] .teams, [data-custom="1"] .rank, [data-custom="1"] .rank-sub, [data-custom="1"] .rank-bar { display: none; }
+  #msgs { list-style: none; margin: 0 0 1rem; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-height: 60vh; overflow-y: auto; }
+  #msgs:empty { display: none; }
+  #msgs li { padding: .6rem 1rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: baseline; }
+  #msgs li + li { border-top: 1px solid var(--line); }
+  #msgs .t { flex: 1 1 100%; overflow-wrap: anywhere; }
+  #msgs .w { color: var(--muted); font-size: .8rem; flex: 1; }
+  #msgForm { display: flex; gap: .5rem; }
+  .sections button[data-c] { box-shadow: inset 0 -3px 0 var(--tc); }
+  .sections button[data-c][aria-pressed="true"] { background: var(--tc); color: var(--tcink); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Estudos de cibersegurança</h1>
+      <h1>Cyber Study</h1>
       <p id="sub">Seus links de Blue team e Red team, num só lugar.</p>
     </div>
     <div class="switch">
       <div class="sections" role="group" aria-label="Seção">
         <button type="button" data-sec="estudo" aria-pressed="true">Estudos</button>
         <button type="button" data-sec="vaga" aria-pressed="false">Vagas</button>
+        <span id="spTabs" style="display:contents"></span>
       </div>
+      <button class="btn" id="spNew" type="button" hidden>+ Repartição</button>
       <div class="teams" role="group" aria-label="Filtrar por time">
         <button type="button" data-t="all" aria-pressed="true">Todos</button>
         <button type="button" data-t="blue" aria-pressed="false">Blue team</button>
@@ -316,6 +330,7 @@
     </aside>
 
     <main>
+      <div class="tools" id="spBar" hidden style="margin:0 0 1rem"></div>
       <div class="filters">
         <input type="search" id="q" placeholder="Buscar por título, site ou anotação" aria-label="Buscar links">
         <select id="typeFilter" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option></select>
@@ -329,6 +344,9 @@
       </div>
       <div class="count" id="count" aria-live="polite"></div>
       <ul class="list" id="list"></ul>
+      <div id="chat"><ul id="msgs" aria-live="polite"></ul>
+        <form id="msgForm" novalidate><input id="msgIn" type="text" maxlength="500" placeholder="Escreva uma mensagem" autocomplete="off" aria-label="Mensagem"><button class="btn primary" type="submit">Enviar</button></form>
+        <p class="conn" id="chatNote"></p></div>
     </main>
   </div>
 </div>
@@ -372,6 +390,19 @@
       <button class="btn" type="button" id="cancel">Cancelar</button>
       <button class="btn primary" type="submit" id="save">Salvar link</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="spDlg">
+  <form id="spForm" method="dialog" novalidate>
+    <h2 id="spTitle">Nova repartição</h2>
+    <div class="field"><label for="spName">Nome</label><input id="spName" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Programação, Dados"></div>
+    <div class="two">
+      <div class="field"><label for="spIcon">Emoji</label><input id="spIcon" type="text" maxlength="4" value="📁"></div>
+      <div class="field"><label for="spKind">Tipo</label><select id="spKind"><option value="links">Biblioteca de links</option><option value="chat">Sala de chat</option></select></div>
+    </div>
+    <div class="field"><label for="spColor">Cor da aba</label><input id="spColor" type="color" value="#5b9dff" style="height:2.6rem;padding:.2rem"></div>
+    <div class="row-btns"><button class="btn" type="button" id="spCancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
   </form>
 </dialog>
 
@@ -529,7 +560,7 @@
   }
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
   function inSec(l) { return l.section === section; }
-  function typesFor(sec) { return sec === "vaga" ? JOB_TYPES : TYPES; }
+  function typesFor(sec) { return sec === "vaga" ? JOB_TYPES : (sec === "estudo" ? TYPES : ["Curso", "Documentação", "Ferramenta", "Vídeo", "Artigo", "Projeto", "Outro"]); }
   function fillTypes(sel, withAll) {
     sel.innerHTML = "";
     if (withAll) { var a = document.createElement("option"); a.value = ""; a.textContent = "Todos os tipos"; sel.appendChild(a); }
@@ -553,7 +584,7 @@
   function cleanOne(d) {
     return {
       id: String(d.id || uid()), url: String(d.url), title: String(d.title || host(d.url)),
-      section: d.section === "vaga" ? "vaga" : "estudo", team: TEAMS[d.team] ? d.team : "both", type: String(d.type || ""),
+      section: String(d.section || "estudo"), team: TEAMS[d.team] ? d.team : "both", type: String(d.type || ""),
       cat: String(d.cat || ""), note: String(d.note || ""), added: Number(d.added) || Date.now(),
       notes: String(d.notes || ""), status: STATUS.indexOf(d.status) > -1 ? d.status : "todo",
       checklist: Array.isArray(d.checklist) ? d.checklist.filter(function (c) { return c && c.t; }).map(function (c) {
@@ -694,6 +725,12 @@
   }
 
   function renderBanner() {
+    if (isCustom()) {
+      var cs = curSpace();
+      $("modName").textContent = cs ? cs.name : ""; $("modTag").textContent = cs ? (cs.kind === "chat" ? "Conversa da comunidade, moderada pelo dono." : "Links e estudos desta repartição.") : "";
+      var ic = document.createElement("div"); ic.style.cssText = "font-size:5rem;text-align:center;line-height:1.2"; ic.textContent = cs ? cs.icon : "";
+      $("dragon").innerHTML = ""; $("dragon").appendChild(ic); return;
+    }
     var mod = section === "vaga" ? "vaga" : teamFilter;
     $("modName").textContent = MODULES[mod][0];
     $("modTag").textContent = MODULES[mod][1];
@@ -712,7 +749,12 @@
   }
 
   function renderTeams() {
-    document.documentElement.setAttribute("data-module", section === "vaga" ? "vaga" : teamFilter);
+    document.documentElement.setAttribute("data-module", section === "vaga" ? "vaga" : (isCustom() ? "all" : teamFilter));
+    document.documentElement.setAttribute("data-custom", isCustom() ? "1" : "");
+    document.documentElement.setAttribute("data-kind", isChat() ? "chat" : "links");
+    var cs0 = isCustom() ? curSpace() : null, rt = document.documentElement;
+    if (cs0 && cs0.color) { rt.style.setProperty("--accent", cs0.color); rt.style.setProperty("--accent-ink", inkFor(cs0.color)); }
+    else { rt.style.removeProperty("--accent"); rt.style.removeProperty("--accent-ink"); }
     document.documentElement.setAttribute("data-team", teamFilter);
     document.querySelectorAll(".teams button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.t === teamFilter));
@@ -720,6 +762,11 @@
   }
   function renderProgress() {
     var mine = links.filter(inSec);
+    if (isCustom()) {
+      var dn = mine.filter(function (l) { return statusOf(l) === "done"; }).length;
+      $("pbL").textContent = "Concluídos"; $("pbT").textContent = dn + " de " + mine.length;
+      $("pbB").style.width = (mine.length ? Math.round(dn / mine.length * 100) : 0) + "%"; $("prW").hidden = true; return;
+    }
     if (section === "vaga") {
       var seen = mine.filter(function (l) { return statusOf(l) !== "todo"; }).length;
       $("pbL").textContent = "Já vistas";
@@ -847,7 +894,7 @@
         b1.addEventListener("click", function () { openDialog(); });
         var b2 = document.createElement("button"); b2.className = "btn"; b2.type = "button"; b2.textContent = "Adicionar sugestões";
         b2.addEventListener("click", addStarter);
-        li.appendChild(b1); li.appendChild(b2);
+        li.appendChild(b1); if (!isCustom()) li.appendChild(b2);
       }
       ul.appendChild(li); return;
     }
@@ -858,7 +905,7 @@
 
       var st = document.createElement("button");
       st.type = "button"; st.className = "state"; st.dataset.s = s;
-      st.setAttribute("aria-label", "Status: " + LABELS[section][s] + ". Clique para mudar."); st.title = LABELS[section][s];
+      st.setAttribute("aria-label", "Status: " + (LABELS[section] || LABELS.estudo)[s] + ". Clique para mudar."); st.title = (LABELS[section] || LABELS.estudo)[s];
       st.addEventListener("click", function () {
         if (!guard()) return;
         var ns = STATUS[(STATUS.indexOf(s) + 1) % STATUS.length];
@@ -937,6 +984,7 @@
     $("fUrl").value = l ? l.url : "";
     $("fTitle").value = l ? l.title : "";
     $("fTeam").value = l ? l.team : (teamFilter === "all" ? "both" : teamFilter);
+    $("fTeam").closest(".field").hidden = isCustom(); if (isCustom()) $("fTeam").value = "both";
     fillTypes($("fType"), false);
     $("fType").value = l && l.type ? l.type : typesFor(section)[0];
     if (l && l.type && typesFor(section).indexOf(l.type) === -1) { var o = document.createElement("option"); o.textContent = l.type; $("fType").appendChild(o); $("fType").value = l.type; }
@@ -971,20 +1019,19 @@
   $("statusFilter").addEventListener("change", renderList);
   $("typeFilter").addEventListener("change", renderList);
   function renderSection() {
-    var job = section === "vaga", L = LABELS[section];
+    paintTabs(); paintBar(); syncChat();
+    var job = section === "vaga", L = LABELS[section] || LABELS.estudo;
     document.querySelectorAll(".sections button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.sec === section)); });
-    $("sub").textContent = job ? "Sites e anúncios de vagas em segurança, para Blue e Red team." : "Seus links de Blue team e Red team, num só lugar.";
+    $("sub").textContent = job ? "Sites e anúncios de vagas em segurança, para Blue e Red team." : (isCustom() ? "Repartição: " + ((curSpace() || {}).name || "") : "Seus links de Blue team e Red team, num só lugar.");
     $("catTitle").textContent = job ? "Cargos e áreas" : "Matérias";
     $("add").textContent = job ? "Adicionar vaga" : "Adicionar link";
     $("q").placeholder = job ? "Buscar por vaga, site ou anotação" : "Buscar por título, site ou anotação";
     fillTypes($("typeFilter"), true);
     $("statusFilter").innerHTML = '<option value="">Todos os status</option><option value="todo">' + L.todo + '</option><option value="doing">' + L.doing + '</option><option value="done">' + L.done + '</option>';
   }
+  function goSection(id) { section = id; filterCat = ""; $("q").value = ""; writeLS(SECTION_KEY, section); renderSection(); render(); }
   document.querySelectorAll(".sections button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      section = b.dataset.sec; filterCat = ""; $("q").value = "";
-      writeLS(SECTION_KEY, section); renderSection(); render();
-    });
+    b.addEventListener("click", function () { goSection(b.dataset.sec); });
   });
 
   /* ---------- Exportar / importar ---------- */
@@ -1010,6 +1057,101 @@
       $("file").value = "";
     };
     r.readAsText(f);
+  });
+
+  /* ---------- Repartições (spaces) e chat moderado ---------- */
+  var spaces = [], mutedMap = {}, unsubSp = null, unsubMu = null, unsubMsg = null, msgRoom = null, msgs = [], lastMsg = 0;
+  function curSpace() { return spaces.filter(function (x) { return x.id === section; })[0] || null; }
+  function isCustom() { return section !== "estudo" && section !== "vaga"; }
+  function isChat() { var x = curSpace(); return !!x && x.kind === "chat"; }
+  function paintTabs() {
+    var box = $("spTabs"); box.innerHTML = "";
+    spaces.forEach(function (x) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.sec = x.id; b.textContent = x.icon + " " + x.name;
+      if (x.color) { b.dataset.c = "1"; b.style.setProperty("--tc", x.color); b.style.setProperty("--tcink", inkFor(x.color)); }
+      b.addEventListener("click", function () { goSection(x.id); }); box.appendChild(b);
+    });
+    $("spNew").hidden = !isOwner;
+  }
+  function paintBar() {
+    var bar = $("spBar"), x = curSpace(); bar.innerHTML = ""; bar.hidden = !(isOwner && x); if (bar.hidden) return;
+    function mk(t, fn, c) { var b = document.createElement("button"); b.type = "button"; b.className = "btn" + (c ? " " + c : ""); b.textContent = t; b.addEventListener("click", fn); bar.appendChild(b); }
+    mk("Editar nome, ícone e cor", function () { openSp(x); });
+    if (x.kind === "chat") mk(x.locked ? "Destrancar sala" : "Trancar sala", function () { F.updateDoc(F.doc(db, "spaces", x.id), { locked: !x.locked }).catch(fail); });
+    mk("Excluir repartição", function () {
+      if (!confirm("Excluir “" + x.name + "” e tudo o que há nela?")) return;
+      var wb = F.writeBatch(db); wb.delete(F.doc(db, "spaces", x.id));
+      links.filter(function (l) { return l.section === x.id; }).slice(0, 400).forEach(function (l) { wb.delete(F.doc(db, "links", l.id)); });
+      wb.commit().then(function () { goSection("estudo"); }).catch(fail);
+    }, "danger");
+  }
+  function inkFor(h) { var r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#0a0e1a" : "#ffffff"; }
+  var spEdit = null, spDlg = $("spDlg");
+  function openSp(x) {
+    if (!isOwner) return;
+    spEdit = x || null; $("spTitle").textContent = x ? "Editar repartição" : "Nova repartição";
+    $("spName").value = x ? x.name : ""; $("spIcon").value = x ? x.icon : "📁"; $("spKind").value = x ? x.kind : "links"; $("spKind").disabled = !!x;
+    $("spColor").value = x && x.color ? x.color : "#5b9dff"; spDlg.showModal(); $("spName").focus();
+  }
+  $("spNew").addEventListener("click", function () { openSp(); });
+  $("spCancel").addEventListener("click", function () { spDlg.close(); });
+  $("spForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var n = $("spName").value.trim(); if (!n) { $("spName").focus(); return; }
+    var col = /^#[0-9a-f]{6}$/i.test($("spColor").value) ? $("spColor").value : "#5b9dff";
+    var data = { name: n.slice(0, 40), icon: ($("spIcon").value.trim() || "📁").slice(0, 4), color: col };
+    if (spEdit) { F.updateDoc(F.doc(db, "spaces", spEdit.id), data).then(function () { spDlg.close(); }).catch(fail); return; }
+    var id = uid(); data.kind = $("spKind").value === "chat" ? "chat" : "links"; data.locked = false; data.order = Date.now(); data.createdAt = Date.now();
+    F.setDoc(F.doc(db, "spaces", id), data).then(function () { spDlg.close(); goSection(id); }).catch(fail);
+  });
+  function subscribeSpaces() {
+    if (unsubSp) { unsubSp(); unsubSp = null; } if (unsubMu) { unsubMu(); unsubMu = null; }
+    spaces = []; mutedMap = {};
+    if (role === "none") { if (isCustom()) section = "estudo"; renderSection(); return; }
+    unsubSp = F.onSnapshot(F.collection(db, "spaces"), function (snap) {
+      spaces = snap.docs.map(function (d) { var v = d.data(); return { id: d.id, name: String(v.name || "Sem nome"), icon: String(v.icon || "📁"), kind: v.kind === "chat" ? "chat" : "links", locked: !!v.locked, order: v.order || 0, color: /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "" }; })
+        .sort(function (a, b) { return a.order - b.order; });
+      if (isCustom() && !curSpace()) section = "estudo";
+      renderSection(); render();
+    }, function () {});
+    if (isOwner) unsubMu = F.onSnapshot(F.collection(db, "muted"), function (snap) { mutedMap = {}; snap.docs.forEach(function (d) { mutedMap[d.id] = 1; }); paintChat(); }, function () {});
+  }
+  function syncChat() {
+    var want = (db && isChat() && user && user.emailVerified && role !== "none") ? section : null;
+    if (want !== msgRoom) {
+      if (unsubMsg) { unsubMsg(); unsubMsg = null; } msgs = []; msgRoom = want;
+      if (want) unsubMsg = F.onSnapshot(F.query(F.collection(db, "spaces", want, "messages"), F.orderBy("at", "desc"), F.limit(100)), function (snap) {
+        msgs = snap.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }).reverse(); paintChat();
+      }, function () { msgs = []; paintChat(); });
+    }
+    paintChat();
+  }
+  function paintChat() {
+    var ul = $("msgs"), x = curSpace(); ul.innerHTML = "";
+    var shut = !msgRoom || (x && x.locked && !isOwner);
+    $("msgForm").hidden = !!shut;
+    $("chatNote").textContent = !msgRoom ? "Entre com uma conta aprovada pelo dono para participar da conversa." : (x && x.locked ? (isOwner ? "Sala trancada: só você escreve." : "Sala trancada pelo dono.") : "Seja respeitoso. O dono modera as conversas.");
+    msgs.forEach(function (m) {
+      var li = document.createElement("li"), n = document.createElement("b"), w = document.createElement("span"), t = document.createElement("span");
+      n.textContent = m.name + (m.owner ? " · dono" : ""); w.className = "w";
+      w.textContent = new Date(m.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      t.className = "t"; t.textContent = m.text; li.appendChild(n); li.appendChild(w);
+      function mk(label, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.style.padding = ".1rem .5rem"; b.textContent = label; b.addEventListener("click", fn); li.appendChild(b); }
+      if (user && (isOwner || m.uid === user.uid)) mk("Apagar", function () { F.deleteDoc(F.doc(db, "spaces", msgRoom, "messages", m.id)).catch(fail); });
+      if (isOwner && user && m.uid !== user.uid) mk(mutedMap[m.uid] ? "Liberar" : "Silenciar", function () {
+        (mutedMap[m.uid] ? F.deleteDoc(F.doc(db, "muted", m.uid)) : F.setDoc(F.doc(db, "muted", m.uid), { name: m.name, at: Date.now() })).catch(fail);
+      });
+      li.appendChild(t); ul.appendChild(li);
+    });
+    ul.scrollTop = ul.scrollHeight;
+  }
+  $("msgForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var t = $("msgIn").value.trim(); if (!t || !msgRoom || !user) return;
+    if (Date.now() - lastMsg < 2500) { toast("Calma! Espere alguns segundos entre mensagens."); return; }
+    lastMsg = Date.now(); $("msgIn").value = "";
+    F.addDoc(F.collection(db, "spaces", msgRoom, "messages"), { uid: user.uid, name: (user.displayName || "Membro").slice(0, 40), owner: isOwner, text: t.slice(0, 500), at: Date.now() })
+      .catch(function () { toast("Não foi possível enviar. Você pode estar silenciado ou a sala está trancada."); });
   });
 
   /* ---------- Tema ---------- */
@@ -1088,7 +1230,7 @@
     user = u;
     if (u) resetIdle(true); else clearTimeout(idleT);
     return resolveRole(u).then(function (r) { applyRole(r); return ensureRequest(u); })
-      .then(function () { subscribeEditors(); subscribeLinks(); paintConn(); render(); });
+      .then(function () { subscribeEditors(); subscribeLinks(); subscribeSpaces(); paintConn(); render(); });
   }
 
   $("gMode").addEventListener("click", function () { setMode(authMode === "login" ? "signup" : "login"); });
@@ -1244,7 +1386,7 @@
 
   var savedTeam = readLS(TEAM_KEY, "all");
   teamFilter = (savedTeam === "blue" || savedTeam === "red") ? savedTeam : "all";
-  section = readLS(SECTION_KEY, "estudo") === "vaga" ? "vaga" : "estudo";
+  section = String(readLS(SECTION_KEY, "estudo") || "estudo");
   paintConn();
   renderSection();
   render();
