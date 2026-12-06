@@ -411,6 +411,7 @@
       <div class="field"><label for="spIcon">Emoji</label><input id="spIcon" type="text" maxlength="4" value="📁"></div>
       <div class="field"><label for="spKind">Tipo</label><select id="spKind"><option value="links">Biblioteca de links</option><option value="chat">Sala de chat</option></select></div>
     </div>
+    <div class="field" id="spWField"><label for="spWriters">Quem escreve no chat</label><select id="spWriters"><option value="all">Todos os aprovados</option><option value="full">Só acesso total (e você)</option></select></div>
     <div class="field"><label for="spColor">Cor da aba</label><input id="spColor" type="color" value="#5b9dff" style="height:2.6rem;padding:.2rem"></div>
     <div class="row-btns"><button class="btn" type="button" id="spCancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
   </form>
@@ -426,7 +427,7 @@
     <ul class="acc-list" id="accList"></ul>
     <div class="two">
       <div class="field"><label for="aEmail">E-mail da pessoa</label><input id="aEmail" type="email" autocomplete="off" placeholder="pessoa@email.com"></div>
-      <div class="field"><label for="aRole">Papel</label><select id="aRole"><option value="editor">Acesso total (vê e edita)</option><option value="viewer">Só ver</option></select></div>
+      <div class="field"><label for="aRole">Papel</label><select id="aRole"><option value="editor">Acesso total (vê e edita)</option><option value="contributor">Colaborador (adiciona e edita, não exclui)</option><option value="viewer">Só ver</option></select></div>
     </div>
     <div class="err" id="aErr" role="alert"></div>
     <div class="row-btns">
@@ -589,10 +590,10 @@
   /* ---------- Firebase (Firestore + login por e-mail e senha) ---------- */
   var configured = !!FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf("__") !== 0;
   var A, B, F, auth, db;
-  var user = null, role = "none", canEdit = false, isOwner = false, locked = false;
+  var user = null, role = "none", canEdit = false, canDelete = false, isOwner = false, locked = false;
   var unsubLinks = null, unsubEditors = null, unsubReqs = null, editorsList = [], reqList = [], reqStatus = "", gateSkipped = false;
   var dirty = {}, saveT = {}, deferRender = false;
-  var ROLE_TXT = { owner: "dono", editor: "acesso total", viewer: "só vê", none: "aguardando aprovação do dono" };
+  var ROLE_TXT = { owner: "dono", editor: "acesso total", contributor: "colaborador", viewer: "só vê", none: "aguardando aprovação do dono" };
 
   function cleanOne(d) {
     return {
@@ -630,6 +631,7 @@
   }
   function removeLink(id) {
     if (!guard()) return Promise.resolve(false);
+    if (!canDelete) { toast("Só quem tem acesso total pode excluir links."); return Promise.resolve(false); }
     return F.deleteDoc(F.doc(db, "links", id)).then(function () { return true; }).catch(fail);
   }
   function saveMany(items) {
@@ -679,14 +681,14 @@
     if (deferRender) { deferRender = false; setTimeout(render, 0); }
   });
 
-  function applyRole(r) { role = r; isOwner = r === "owner"; canEdit = r === "owner" || r === "editor"; }
+  function applyRole(r) { role = r; isOwner = r === "owner"; canEdit = r === "owner" || r === "editor" || r === "contributor"; canDelete = r === "owner" || r === "editor"; }
   function resolveRole(u) {
     if (!u || !u.email || !u.emailVerified) return Promise.resolve("none");
     var email = u.email.toLowerCase();
     if (email === OWNER_EMAIL.toLowerCase()) return Promise.resolve("owner");
     return F.getDoc(F.doc(db, "editors", email)).then(function (s) {
       var r = s.exists() ? s.data().role : "none";
-      return (r === "editor" || r === "viewer") ? r : "none";
+      return (r === "editor" || r === "contributor" || r === "viewer") ? r : "none";
     }).catch(function () { return "none"; });
   }
   /* Quem entra sem permissão gera um pedido de acesso para o dono aprovar */
@@ -992,7 +994,7 @@
           var r = li.getBoundingClientRect(); if (f) moveLink(f, l.id, e.clientY > r.top + r.height / 2);
         });
       }
-      acts.appendChild(dt); if (canEdit) { acts.appendChild(ed); acts.appendChild(del); }
+      acts.appendChild(dt); if (canEdit) acts.appendChild(ed); if (canDelete) acts.appendChild(del);
       li.appendChild(st); li.appendChild(ico); li.appendChild(main); li.appendChild(acts);
       if (openIds[l.id]) li.appendChild(buildDetail(l));
       ul.appendChild(li);
@@ -1194,15 +1196,17 @@
     if (!isOwner) return;
     spEdit = x || null; $("spTitle").textContent = x ? "Editar repartição" : "Nova repartição";
     $("spName").value = x ? x.name : ""; $("spIcon").value = x ? x.icon : "📁"; $("spKind").value = x ? x.kind : "links"; $("spKind").disabled = !!x;
-    $("spColor").value = x && x.color ? x.color : "#5b9dff"; spDlg.showModal(); $("spName").focus();
+    $("spColor").value = x && x.color ? x.color : "#5b9dff"; $("spWriters").value = x && x.writers === "full" ? "full" : "all"; spW(); spDlg.showModal(); $("spName").focus();
   }
+  function spW() { $("spWField").hidden = $("spKind").value !== "chat"; }
+  $("spKind").addEventListener("change", spW);
   $("spNew").addEventListener("click", function () { openSp(); });
   $("spCancel").addEventListener("click", function () { spDlg.close(); });
   $("spForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var n = $("spName").value.trim(); if (!n) { $("spName").focus(); return; }
     var col = /^#[0-9a-f]{6}$/i.test($("spColor").value) ? $("spColor").value : "#5b9dff";
-    var data = { name: n.slice(0, 40), icon: ($("spIcon").value.trim() || "📁").slice(0, 4), color: col };
+    var data = { name: n.slice(0, 40), icon: ($("spIcon").value.trim() || "📁").slice(0, 4), color: col, writers: ($("spKind").value === "chat" && $("spWriters").value === "full") ? "full" : "all" };
     if (spEdit) { F.updateDoc(F.doc(db, "spaces", spEdit.id), data).then(function () { spDlg.close(); }).catch(fail); return; }
     var id = uid(); data.kind = $("spKind").value === "chat" ? "chat" : "links"; data.locked = false; data.order = Date.now(); data.createdAt = Date.now();
     F.setDoc(F.doc(db, "spaces", id), data).then(function () { spDlg.close(); goSection(id); }).catch(fail);
@@ -1214,7 +1218,7 @@
     if (role === "none") { if (isCustom()) section = "estudo"; renderSection(); return; }
     unsubTy = F.onSnapshot(F.doc(db, "settings", "types"), function (snap) { typeExtras = snap.exists() ? snap.data() : {}; renderSection(); }, function () {});
     unsubSp = F.onSnapshot(F.collection(db, "spaces"), function (snap) {
-      spaces = snap.docs.map(function (d) { var v = d.data(); return { id: d.id, name: String(v.name || "Sem nome"), icon: String(v.icon || "📁"), kind: v.kind === "chat" ? "chat" : "links", locked: !!v.locked, order: v.order || 0, color: /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "" }; })
+      spaces = snap.docs.map(function (d) { var v = d.data(); return { id: d.id, name: String(v.name || "Sem nome"), icon: String(v.icon || "📁"), kind: v.kind === "chat" ? "chat" : "links", locked: !!v.locked, order: v.order || 0, color: /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "", writers: v.writers === "full" ? "full" : "all" }; })
         .sort(function (a, b) { return a.order - b.order; });
       if (isCustom() && !curSpace()) section = "estudo";
       renderSection(); render();
@@ -1233,9 +1237,10 @@
   }
   function paintChat() {
     var ul = $("msgs"), x = curSpace(); ul.innerHTML = "";
-    var shut = !msgRoom || (x && x.locked && !isOwner);
+    var noW = !!x && x.writers === "full" && !(isOwner || role === "editor");
+    var shut = !msgRoom || (x && x.locked && !isOwner) || noW;
     $("msgForm").hidden = !!shut;
-    $("chatNote").textContent = !msgRoom ? "Entre com uma conta aprovada pelo dono para participar da conversa." : (x && x.locked ? (isOwner ? "Sala trancada: só você escreve." : "Sala trancada pelo dono.") : "Seja respeitoso. O dono modera as conversas.");
+    $("chatNote").textContent = !msgRoom ? "Entre com uma conta aprovada pelo dono para participar da conversa." : (x && x.locked ? (isOwner ? "Sala trancada: só você escreve." : "Sala trancada pelo dono.") : (noW ? "Nesta sala só quem tem acesso total escreve." : "Seja respeitoso. O dono modera as conversas."));
     msgs.forEach(function (m) {
       var li = document.createElement("li"), n = document.createElement("b"), w = document.createElement("span"), t = document.createElement("span");
       n.textContent = m.name + (m.owner ? " · dono" : ""); w.className = "w";
@@ -1404,7 +1409,7 @@
       em.textContent = (p.name ? p.name + " · " : "") + p.email;
       li.appendChild(em);
       if (p.status === "denied") { var t = document.createElement("span"); t.className = "tag"; t.textContent = "negado"; li.appendChild(t); }
-      [["Acesso total", "editor"], ["Só ver", "viewer"]].forEach(function (r) {
+      [["Acesso total", "editor"], ["Colaborador", "contributor"], ["Só ver", "viewer"]].forEach(function (r) {
         var b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = r[0];
         b.setAttribute("aria-label", r[0] + ": " + p.email);
         b.addEventListener("click", function () { grant(p.email, r[1]); });
@@ -1427,7 +1432,7 @@
     editorsList.forEach(function (p) {
       var li = document.createElement("li"), em = document.createElement("span"); em.textContent = p.email;
       var sel = document.createElement("select"); sel.setAttribute("aria-label", "Papel de " + p.email);
-      [["editor", "Acesso total"], ["viewer", "Só ver"]].forEach(function (r) {
+      [["editor", "Acesso total"], ["contributor", "Colaborador"], ["viewer", "Só ver"]].forEach(function (r) {
         var o = document.createElement("option"); o.value = r[0]; o.textContent = r[1]; sel.appendChild(o);
       });
       sel.value = p.role;
