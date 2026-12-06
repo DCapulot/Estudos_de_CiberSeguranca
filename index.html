@@ -364,6 +364,10 @@
       <label for="fTitle">Título</label>
       <input id="fTitle" type="text" placeholder="Ex.: Active Directory na prática" autocomplete="off">
     </div>
+    <div class="field">
+      <label for="fSpace">Aba (para mover o link, escolha outra)</label>
+      <select id="fSpace"></select>
+    </div>
     <div class="two">
       <div class="field">
         <label for="fTeam">Time</label>
@@ -376,6 +380,7 @@
       <div class="field">
         <label for="fType">Tipo</label>
         <select id="fType"></select>
+        <div style="display:flex;gap:.4rem;margin-top:.4rem;flex-wrap:wrap"><button class="btn" type="button" id="tyAdd" hidden>+ Novo tipo</button><button class="btn" type="button" id="tyDel" hidden>Remover tipo</button></div>
       </div>
     </div>
     <div class="field">
@@ -562,11 +567,14 @@
   }
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
   function inSec(l) { return l.section === section; }
-  function typesFor(sec) { return sec === "vaga" ? JOB_TYPES : (sec === "estudo" ? TYPES : ["Curso", "Documentação", "Ferramenta", "Vídeo", "Artigo", "Projeto", "Outro"]); }
-  function fillTypes(sel, withAll) {
+  var typeExtras = {}, unsubTy = null;
+  function typesFor(sec) { var b = baseTypes(sec), ex = (typeExtras[sec] || []).filter(function (t) { return b.indexOf(t) < 0; }); return b.concat(ex); }
+  function baseTypes(sec) { return sec === "vaga" ? JOB_TYPES : (sec === "estudo" ? TYPES : ["Curso", "Documentação", "Ferramenta", "Vídeo", "Artigo", "Projeto", "Outro"]); }
+  function fillTypes(sel, withAll, sec) {
+    sec = sec || section;
     sel.innerHTML = "";
     if (withAll) { var a = document.createElement("option"); a.value = ""; a.textContent = "Todos os tipos"; sel.appendChild(a); }
-    typesFor(section).forEach(function (t) { var o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
+    typesFor(sec).forEach(function (t) { var o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
   }
   function inTeam(l, t) { return t === "all" || l.team === t || l.team === "both"; }
 
@@ -974,6 +982,39 @@
     links.forEach(function (l) { if (l.cat && l.section === section) pool.push(l.cat); });
     pool.forEach(function (c) { if (seen[c]) return; seen[c] = 1; var o = document.createElement("option"); o.value = c; dl.appendChild(o); });
   }
+  function targetSec() { return $("fSpace").value || section; }
+  function fillSpaceSel(cur) {
+    var sel = $("fSpace"); sel.innerHTML = "";
+    [["estudo", "Estudos"], ["vaga", "Vagas"]].concat(spaces.filter(function (x) { return x.kind === "links"; }).map(function (x) { return [x.id, x.icon + " " + x.name]; }))
+      .forEach(function (p) { var o = document.createElement("option"); o.value = p[0]; o.textContent = p[1]; sel.appendChild(o); });
+    sel.value = cur; if (sel.value !== cur) sel.value = section;
+  }
+  function dlgType(want) {
+    var sec = targetSec(), custom = sec !== "estudo" && sec !== "vaga";
+    $("fTeam").closest(".field").hidden = custom; if (custom) $("fTeam").value = "both";
+    fillTypes($("fType"), false, sec);
+    var t = want || typesFor(sec)[0];
+    if (typesFor(sec).indexOf(t) === -1) { var o = document.createElement("option"); o.textContent = t; $("fType").appendChild(o); }
+    $("fType").value = t; tyBtns();
+  }
+  function tyBtns() { var ex = typeExtras[targetSec()] || []; $("tyAdd").hidden = !isOwner; $("tyDel").hidden = !(isOwner && ex.indexOf($("fType").value) >= 0); }
+  function saveExtras(sec, arr) {
+    var o = {}; o[sec] = arr;
+    return F.setDoc(F.doc(db, "settings", "types"), o, { merge: true }).then(function () { typeExtras[sec] = arr; return true; }, function () { toast("Não foi possível salvar o tipo."); return false; });
+  }
+  $("fSpace").addEventListener("change", function () { dlgType($("fType").value); });
+  $("fType").addEventListener("change", tyBtns);
+  $("tyAdd").addEventListener("click", function () {
+    var sec = targetSec(), n = (prompt("Nome do novo tipo:") || "").trim().slice(0, 30); if (!n) return;
+    var hit = typesFor(sec).filter(function (t) { return t.toLowerCase() === n.toLowerCase(); })[0];
+    if (hit) { dlgType(hit); return; }
+    saveExtras(sec, (typeExtras[sec] || []).concat(n)).then(function (ok) { if (ok) dlgType(n); });
+  });
+  $("tyDel").addEventListener("click", function () {
+    var sec = targetSec(), t = $("fType").value;
+    if (!confirm("Remover o tipo “" + t + "”? Links que já usam esse tipo continuam com ele.")) return;
+    saveExtras(sec, (typeExtras[sec] || []).filter(function (x) { return x !== t; })).then(function (ok) { if (ok) dlgType(""); });
+  });
   function openDialog(l) {
     if (!guard()) return;
     editingId = l ? l.id : null;
@@ -986,10 +1027,7 @@
     $("fUrl").value = l ? l.url : "";
     $("fTitle").value = l ? l.title : "";
     $("fTeam").value = l ? l.team : (teamFilter === "all" ? "both" : teamFilter);
-    $("fTeam").closest(".field").hidden = isCustom(); if (isCustom()) $("fTeam").value = "both";
-    fillTypes($("fType"), false);
-    $("fType").value = l && l.type ? l.type : typesFor(section)[0];
-    if (l && l.type && typesFor(section).indexOf(l.type) === -1) { var o = document.createElement("option"); o.textContent = l.type; $("fType").appendChild(o); $("fType").value = l.type; }
+    fillSpaceSel(l ? l.section : section); dlgType(l && l.type ? l.type : "");
     $("fCat").value = l ? l.cat : (filterCat || "");
     $("fNote").value = l ? l.note : "";
     $("err").textContent = "";
@@ -1003,13 +1041,16 @@
     e.preventDefault();
     var url = normalizeUrl($("fUrl").value);
     if (!url) { $("err").textContent = "Digite um endereço válido, como https://exemplo.com"; $("fUrl").focus(); return; }
-    var rec = { url: url, title: $("fTitle").value.trim() || host(url), team: $("fTeam").value, type: $("fType").value, cat: $("fCat").value.trim(), note: $("fNote").value.trim() };
+    var rec = { section: targetSec(), url: url, title: $("fTitle").value.trim() || host(url), team: $("fTeam").value, type: $("fType").value, cat: $("fCat").value.trim(), note: $("fNote").value.trim() };
     var base = editingId ? links.filter(function (x) { return x.id === editingId; })[0] : null;
     var obj = base ? Object.assign({}, base, rec)
-                   : Object.assign({}, rec, { id: uid(), added: Date.now(), section: section, status: "todo" });
+                   : Object.assign({}, rec, { id: uid(), added: Date.now(), status: "todo" });
     $("save").disabled = true;
     saveLink(obj).then(function (ok) {
-      $("save").disabled = false; if (ok) { dlg.close(); render(); }
+      $("save").disabled = false; if (ok) {
+        var moved = editingId && obj.section !== section; dlg.close(); render();
+        if (moved) { var dst = $("fSpace").selectedOptions[0]; toast("Link movido para " + (dst ? dst.textContent : "outra aba") + "."); }
+      }
     });
   });
 
@@ -1128,9 +1169,11 @@
     F.setDoc(F.doc(db, "spaces", id), data).then(function () { spDlg.close(); goSection(id); }).catch(fail);
   });
   function subscribeSpaces() {
+    if (unsubTy) { unsubTy(); unsubTy = null; } typeExtras = {};
     if (unsubSp) { unsubSp(); unsubSp = null; } if (unsubMu) { unsubMu(); unsubMu = null; }
     spaces = []; mutedMap = {};
     if (role === "none") { if (isCustom()) section = "estudo"; renderSection(); return; }
+    unsubTy = F.onSnapshot(F.doc(db, "settings", "types"), function (snap) { typeExtras = snap.exists() ? snap.data() : {}; renderSection(); }, function () {});
     unsubSp = F.onSnapshot(F.collection(db, "spaces"), function (snap) {
       spaces = snap.docs.map(function (d) { var v = d.data(); return { id: d.id, name: String(v.name || "Sem nome"), icon: String(v.icon || "📁"), kind: v.kind === "chat" ? "chat" : "links", locked: !!v.locked, order: v.order || 0, color: /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "" }; })
         .sort(function (a, b) { return a.order - b.order; });
