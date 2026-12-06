@@ -387,9 +387,9 @@
       </div>
     </div>
     <div class="field">
-      <label for="fCat" id="lCat">Matéria</label>
-      <input id="fCat" type="text" list="catList" placeholder="Ex.: Pentest web, SIEM, Forense" autocomplete="off">
-      <datalist id="catList"></datalist>
+      <label for="fCat" id="lCat">Matérias (separe por vírgula)</label>
+      <input id="fCat" type="text" placeholder="Ex.: Pentest web, SIEM, Forense" autocomplete="off">
+      <div id="catSug" class="meta" style="margin-top:.4rem"></div>
     </div>
     <div class="field">
       <label for="fNote">Anotação (opcional)</label>
@@ -800,11 +800,15 @@
       $(p[2]).style.width = (all.length ? Math.round(done / all.length * 100) : 0) + "%";
     });
   }
+  function catsOf(l) {
+    var seen = {};
+    return String(l.cat || "").split(",").map(function (x) { return x.trim(); }).filter(function (x) { var k = x.toLowerCase(); if (!x || seen[k]) return false; seen[k] = 1; return true; });
+  }
   function renderCats() {
     var ul = $("cats"); ul.innerHTML = "";
     var scoped = links.filter(function (l) { return inSec(l) && inTeam(l, teamFilter); });
     var map = {};
-    scoped.forEach(function (l) { var c = l.cat || "Sem matéria"; map[c] = (map[c] || 0) + 1; });
+    scoped.forEach(function (l) { var cs = catsOf(l); if (!cs.length) cs = ["Sem matéria"]; cs.forEach(function (c) { map[c] = (map[c] || 0) + 1; }); });
     var names = Object.keys(map).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); });
     var all = [{ name: "", label: "Todas", n: scoped.length }].concat(names.map(function (c) { return { name: c, label: c, n: map[c] }; }));
     if (filterCat && !map[filterCat]) filterCat = "";
@@ -822,8 +826,8 @@
     var q = $("q").value.trim().toLowerCase(), st = $("statusFilter").value, ty = $("typeFilter").value;
     return links.filter(function (l) {
       if (!inSec(l) || !inTeam(l, teamFilter)) return false;
-      var c = l.cat || "Sem matéria";
-      if (filterCat && c !== filterCat) return false;
+      var cl = catsOf(l), c = cl.length ? cl.join(" ") : "Sem matéria";
+      if (filterCat && (cl.length ? cl.indexOf(filterCat) < 0 : filterCat !== "Sem matéria")) return false;
       if (st && statusOf(l) !== st) return false;
       if (ty && l.type !== ty) return false;
       if (q && (l.title + " " + l.url + " " + l.note + " " + c + " " + l.type).toLowerCase().indexOf(q) === -1) return false;
@@ -958,7 +962,7 @@
       var meta = document.createElement("div"); meta.className = "meta";
       meta.appendChild(chip(TEAMS[l.team], "t-" + l.team));
       if (l.type) meta.appendChild(chip(l.type));
-      meta.appendChild(chip(l.cat || "Sem matéria"));
+      (catsOf(l).length ? catsOf(l) : ["Sem matéria"]).forEach(function (c) { meta.appendChild(chip(c)); });
       if (l.checklist.length) meta.appendChild(chip("Checklist " + l.checklist.filter(function (c) { return c.d; }).length + "/" + l.checklist.length));
       if (l.notes) meta.appendChild(chip("Notas"));
       var hs = document.createElement("span"); hs.textContent = host(l.url); meta.appendChild(hs);
@@ -1018,11 +1022,19 @@
   /* ---------- Adicionar / editar ---------- */
   var dlg = $("dlg");
   function fillCatList() {
-    var t = $("fTeam").value, seen = {}, dl = $("catList"); dl.innerHTML = "";
-    var pool = section === "vaga" ? JOB_CATS.slice() : (t === "both" ? CATS.both.concat(CATS.blue, CATS.red) : CATS[t].concat(CATS.both));
-    links.forEach(function (l) { if (l.cat && l.section === section) pool.push(l.cat); });
-    pool.forEach(function (c) { if (seen[c]) return; seen[c] = 1; var o = document.createElement("option"); o.value = c; dl.appendChild(o); });
+    var t = $("fTeam").value, sec = targetSec(), seen = {}, box = $("catSug"); box.innerHTML = "";
+    var pool = sec === "vaga" ? JOB_CATS.slice() : (sec === "estudo" ? (t === "both" ? CATS.both.concat(CATS.blue, CATS.red) : CATS[t].concat(CATS.both)) : []);
+    links.forEach(function (l) { if (l.section === sec) pool = pool.concat(catsOf(l)); });
+    catsOf({ cat: $("fCat").value }).forEach(function (c) { seen[c.toLowerCase()] = 1; });
+    var n = 0;
+    pool.forEach(function (c) {
+      var k = c.toLowerCase(); if (seen[k] || n >= 24) return; seen[k] = 1; n++;
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.style.cursor = "pointer"; b.textContent = "+ " + c;
+      b.addEventListener("click", function () { var cur = catsOf({ cat: $("fCat").value }); cur.push(c); $("fCat").value = cur.join(", "); fillCatList(); });
+      box.appendChild(b);
+    });
   }
+  $("fCat").addEventListener("input", fillCatList);
   function targetSec() { return $("fSpace").value || section; }
   function fillSpaceSel(cur) {
     var sel = $("fSpace"); sel.innerHTML = "";
@@ -1043,7 +1055,7 @@
     var o = {}; o[sec] = arr;
     return F.setDoc(F.doc(db, "settings", "types"), o, { merge: true }).then(function () { typeExtras[sec] = arr; return true; }, function () { toast("Não foi possível salvar o tipo."); return false; });
   }
-  $("fSpace").addEventListener("change", function () { dlgType($("fType").value); });
+  $("fSpace").addEventListener("change", function () { dlgType($("fType").value); fillCatList(); });
   $("fType").addEventListener("change", tyBtns);
   $("tyAdd").addEventListener("click", function () {
     var sec = targetSec(), n = (prompt("Nome do novo tipo:") || "").trim().slice(0, 30); if (!n) return;
@@ -1061,7 +1073,7 @@
     editingId = l ? l.id : null;
     var job = section === "vaga";
     $("dlgTitle").textContent = (l ? "Editar " : "Adicionar ") + (job ? "vaga" : "link");
-    $("lCat").textContent = job ? "Cargo ou área" : "Matéria";
+    $("lCat").textContent = job ? "Cargos ou áreas (separe por vírgula)" : "Matérias (separe por vírgula)";
     $("fCat").placeholder = job ? "Ex.: Analista SOC, Pentester, Júnior" : "Ex.: Pentest web, SIEM, Forense";
     $("fTitle").placeholder = job ? "Ex.: Analista SOC N1 na Empresa X" : "Ex.: Active Directory na prática";
     $("fNote").placeholder = job ? "Salário, local, prazo de inscrição..." : "O que você quer aprender com esse link?";
@@ -1082,7 +1094,7 @@
     e.preventDefault();
     var url = normalizeUrl($("fUrl").value);
     if (!url) { $("err").textContent = "Digite um endereço válido, como https://exemplo.com"; $("fUrl").focus(); return; }
-    var rec = { section: targetSec(), url: url, title: $("fTitle").value.trim() || host(url), team: $("fTeam").value, type: $("fType").value, cat: $("fCat").value.trim(), note: $("fNote").value.trim() };
+    var rec = { section: targetSec(), url: url, title: $("fTitle").value.trim() || host(url), team: $("fTeam").value, type: $("fType").value, cat: catsOf({ cat: $("fCat").value }).join(", "), note: $("fNote").value.trim() };
     var base = editingId ? links.filter(function (x) { return x.id === editingId; })[0] : null;
     var obj = base ? Object.assign({}, base, rec)
                    : Object.assign({}, rec, { id: uid(), added: Date.now(), status: "todo" });
