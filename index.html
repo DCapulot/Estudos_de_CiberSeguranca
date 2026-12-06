@@ -276,6 +276,9 @@
   .sections button[data-c][aria-pressed="true"] { background: var(--tc); color: var(--tcink); }
   .sections button.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
   .sections button[draggable="true"] { cursor: grab; }
+  .item.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
+  .acts .grip { cursor: grab; }
+  .acts button:disabled { opacity: .3; cursor: default; }
 </style>
 </head>
 <body>
@@ -596,6 +599,7 @@
       id: String(d.id || uid()), url: String(d.url), title: String(d.title || host(d.url)),
       section: String(d.section || "estudo"), team: TEAMS[d.team] ? d.team : "both", type: String(d.type || ""),
       cat: String(d.cat || ""), note: String(d.note || ""), added: Number(d.added) || Date.now(),
+      ord: (typeof d.ord === "number" && isFinite(d.ord)) ? d.ord : null,
       notes: String(d.notes || ""), status: STATUS.indexOf(d.status) > -1 ? d.status : "todo",
       checklist: Array.isArray(d.checklist) ? d.checklist.filter(function (c) { return c && c.t; }).map(function (c) {
         return { id: String(c.id || uid()), t: String(c.t), d: !!c.d };
@@ -608,7 +612,7 @@
   }
   function toDoc(l) {
     return { url: l.url, title: l.title, section: l.section, team: l.team, type: l.type, cat: l.cat, note: l.note,
-             added: l.added, notes: l.notes, checklist: l.checklist, status: l.status };
+             added: l.added, ord: l.ord == null ? null : l.ord, notes: l.notes, checklist: l.checklist, status: l.status };
   }
 
   function denied() {
@@ -881,6 +885,24 @@
 
   function chip(text, cls) { var s = document.createElement("span"); s.className = "chip" + (cls ? " " + cls : ""); s.textContent = text; return s; }
 
+  function sortKey(l) { return typeof l.ord === "number" ? l.ord : -l.added; }
+  function byOrder(a, b) { return sortKey(a) - sortKey(b); }
+  var dragLink = null;
+  function saveLinkOrder(ids) {
+    if (!guard()) return;
+    var ch = [];
+    ids.forEach(function (id, i) { var l = links.filter(function (x) { return x.id === id; })[0]; if (l && l.ord !== i + 1) { l.ord = i + 1; ch.push({ id: id, ord: i + 1 }); } });
+    render();
+    for (var k = 0; k < ch.length; k += 400) {
+      var wb = F.writeBatch(db); ch.slice(k, k + 400).forEach(function (c) { wb.update(F.doc(db, "links", c.id), { ord: c.ord }); });
+      wb.commit().catch(fail);
+    }
+  }
+  function moveLink(fromId, toId, after) {
+    var ids = links.filter(inSec).sort(byOrder).map(function (x) { return x.id; }), f = ids.indexOf(fromId);
+    if (f < 0 || fromId === toId) return; ids.splice(f, 1);
+    var t = ids.indexOf(toId); if (t < 0) return; ids.splice(after ? t + 1 : t, 0, fromId); saveLinkOrder(ids);
+  }
   function renderList() {
     var ul = $("list"); ul.innerHTML = "";
     var items = visible(), total = links.filter(inSec).length;
@@ -909,7 +931,7 @@
       ul.appendChild(li); return;
     }
 
-    items.sort(function (a, b) { return b.added - a.added; }).forEach(function (l) {
+    items.sort(byOrder).forEach(function (l) {
       var s = statusOf(l);
       var li = document.createElement("li"); li.className = "item"; li.dataset.s = s; li.dataset.team = l.team;
 
@@ -953,6 +975,23 @@
           removeLink(l.id);
         }
       });
+      var ix = items.indexOf(l);
+      if (canEdit) {
+        var gp = document.createElement("button"); gp.type = "button"; gp.className = "grip"; gp.textContent = "⠿"; gp.title = "Arraste para reordenar"; gp.setAttribute("aria-label", "Arrastar para reordenar"); gp.draggable = true;
+        gp.addEventListener("dragstart", function (e) { dragLink = l.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", l.id); e.dataTransfer.setDragImage(li, 0, 0); } catch (_) {} });
+        gp.addEventListener("dragend", function () { dragLink = null; });
+        var up = document.createElement("button"); up.type = "button"; up.textContent = "▲"; up.title = "Subir"; up.setAttribute("aria-label", "Subir"); up.disabled = ix <= 0;
+        up.addEventListener("click", function () { moveLink(l.id, items[ix - 1].id, false); });
+        var dn = document.createElement("button"); dn.type = "button"; dn.textContent = "▼"; dn.title = "Descer"; dn.setAttribute("aria-label", "Descer"); dn.disabled = ix >= items.length - 1;
+        dn.addEventListener("click", function () { moveLink(l.id, items[ix + 1].id, true); });
+        acts.appendChild(gp); acts.appendChild(up); acts.appendChild(dn);
+        li.addEventListener("dragover", function (e) { if (dragLink && dragLink !== l.id) { e.preventDefault(); li.classList.add("over"); } });
+        li.addEventListener("dragleave", function () { li.classList.remove("over"); });
+        li.addEventListener("drop", function (e) {
+          e.preventDefault(); li.classList.remove("over"); var f = dragLink; dragLink = null;
+          var r = li.getBoundingClientRect(); if (f) moveLink(f, l.id, e.clientY > r.top + r.height / 2);
+        });
+      }
       acts.appendChild(dt); if (canEdit) { acts.appendChild(ed); acts.appendChild(del); }
       li.appendChild(st); li.appendChild(ico); li.appendChild(main); li.appendChild(acts);
       if (openIds[l.id]) li.appendChild(buildDetail(l));
