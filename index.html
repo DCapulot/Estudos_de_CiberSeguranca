@@ -522,6 +522,7 @@
     vaga: ["Módulo Carreira · Vagas", "Transforme estudo em oportunidade."]
   };
   var links = [], section = "estudo", loaded = false;
+  var FAV_KEY = "links-de-estudo-favs";
   var LEGACY = { blue: ["Blue team"], red: ["Red team"], both: ["Blue team", "Red team"] };
   var DEFAULT_SECTIONS = [{ id: "estudo", name: "Cibersegurança", subs: ["Blue team", "Red team"] }, { id: "vaga", name: "Vagas", subs: [] }];
   var sections = DEFAULT_SECTIONS.slice(), favs = {}, favOnly = false, unsubCfg = null, unsubFav = null;
@@ -1048,15 +1049,15 @@
   }
   function subscribeFavs() {
     if (unsubFav) { unsubFav(); unsubFav = null; }
-    favs = {}; if (!user || !user.emailVerified || role === "none") return;
+    favs = {}; if (!user || !user.emailVerified) { (readLS(FAV_KEY, []) || []).forEach(function (i) { favs[i] = true; }); renderList(); return; }
     unsubFav = F.onSnapshot(F.doc(db, "favorites", user.email.toLowerCase()), function (sn) {
       favs = {}; ((sn.exists() && sn.data().ids) || []).forEach(function (i) { favs[i] = true; }); renderList();
     }, function () {});
   }
   function toggleFav(id) {
-    if (!user || role === "none") { toast("Entre com uma conta aprovada para usar favoritos."); return; }
     if (favs[id]) delete favs[id]; else favs[id] = true;
     renderList();
+    if (!user || !user.emailVerified) { writeLS(FAV_KEY, Object.keys(favs)); return; }
     F.setDoc(F.doc(db, "favorites", user.email.toLowerCase()), { ids: Object.keys(favs) }).catch(fail);
   }
   $("favBtn").addEventListener("click", function () { favOnly = !favOnly; $("favBtn").setAttribute("aria-pressed", String(favOnly)); render(); });
