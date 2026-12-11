@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cyber Study</title>
+<title>Estudos de cibersegurança · Blue e Red team</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%2250%22 height=%22100%22 fill=%22%235b9dff%22/><rect x=%2250%22 width=%2250%22 height=%22100%22 fill=%22%23ff5a5f%22/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,7 +67,9 @@
   .wrap { max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 
   /* Topo */
-  .top { display: flex; flex-wrap: wrap; gap: 1.25rem 2rem; align-items: flex-end; justify-content: space-between; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+  .top { display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+  .top > * { max-width: 100%; }
+  .teams, .sections { flex-wrap: wrap; max-width: 100%; }
   .top h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.05; letter-spacing: -.01em; }
   .top p { margin: .4rem 0 0; color: var(--muted); }
   .teams { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 4px; background: var(--surface); gap: 4px; }
@@ -262,44 +264,25 @@
   .acc-list .tag { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .5rem; }
   .gate .field { text-align: left; margin-bottom: .75rem; }
   .gate .err { min-height: 1.2rem; margin-bottom: .25rem; }
-  [data-kind="chat"] .filters, [data-kind="chat"] #count, [data-kind="chat"] #list, [data-kind="chat"] .prog, [data-kind="chat"] #cats, [data-kind="chat"] #catTitle { display: none; }
-  html:not([data-kind="chat"]) #chat { display: none; }
-  [data-custom="1"] .teams, [data-custom="1"] .rank, [data-custom="1"] .rank-sub, [data-custom="1"] .rank-bar { display: none; }
-  #msgs { list-style: none; margin: 0 0 1rem; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-height: 60vh; overflow-y: auto; }
-  #msgs:empty { display: none; }
-  #msgs li { padding: .6rem 1rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: baseline; }
-  #msgs li + li { border-top: 1px solid var(--line); }
-  #msgs .t { flex: 1 1 100%; overflow-wrap: anywhere; }
-  #msgs .w { color: var(--muted); font-size: .8rem; flex: 1; }
-  #msgForm { display: flex; gap: .5rem; }
-  .sections button[data-c] { box-shadow: inset 0 -3px 0 var(--tc); }
-  .sections button[data-c][aria-pressed="true"] { background: var(--tc); color: var(--tcink); }
-  .sections button.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
-  .sections button[draggable="true"] { cursor: grab; }
-  .item.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
-  .acts .grip { cursor: grab; }
-  .acts button:disabled { opacity: .3; cursor: default; }
+  .item[data-team="none"]::before { background: var(--line); }
+  .chk { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+  .chk label { display: flex; align-items: center; gap: .35rem; font-weight: 400; }
+  .chk input { width: 18px; height: 18px; padding: 0; }
+  .acts button[aria-pressed="true"] { color: var(--yellow); }
+  #favBtn[aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #1a1300; }
+  #slist .two { align-items: end; margin-bottom: .5rem; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Cyber Study</h1>
+      <h1>Estudos de cibersegurança</h1>
       <p id="sub">Seus links de Blue team e Red team, num só lugar.</p>
     </div>
     <div class="switch">
-      <div class="sections" role="group" aria-label="Seção">
-        <button type="button" data-sec="estudo" aria-pressed="true">Estudos</button>
-        <button type="button" data-sec="vaga" aria-pressed="false">Vagas</button>
-        <span id="spTabs" style="display:contents"></span>
-      </div>
-      <button class="btn" id="spNew" type="button" hidden>+ Repartição</button>
-      <div class="teams" role="group" aria-label="Filtrar por time">
-        <button type="button" data-t="all" aria-pressed="true">Todos</button>
-        <button type="button" data-t="blue" aria-pressed="false">Blue team</button>
-        <button type="button" data-t="red" aria-pressed="false">Red team</button>
-      </div>
+      <div class="sections" id="secs" role="group" aria-label="Repartição"></div>
+      <div class="teams" id="teams" role="group" aria-label="Divisão interna"></div>
     </div>
   </header>
 
@@ -316,10 +299,7 @@
 
   <div class="layout">
     <aside>
-      <div class="prog" aria-label="Progresso">
-        <div><div class="row"><span id="pbL">Blue team</span><span id="pbT"></span></div><div class="bar-bg"><div class="bar-fg b" id="pbB"></div></div></div>
-        <div id="prW"><div class="row"><span>Red team</span><span id="prT"></span></div><div class="bar-bg"><div class="bar-fg r" id="prB"></div></div></div>
-      </div>
+      <div class="prog" id="prog" aria-label="Progresso"></div>
       <h2 id="catTitle">Matérias</h2>
       <ul class="cats" id="cats"></ul>
       <div class="tools">
@@ -335,7 +315,6 @@
     </aside>
 
     <main>
-      <div class="tools" id="spBar" hidden style="margin:0 0 1rem"></div>
       <div class="filters">
         <input type="search" id="q" placeholder="Buscar por título, site ou anotação" aria-label="Buscar links">
         <select id="typeFilter" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option></select>
@@ -345,13 +324,11 @@
           <option value="doing">Estudando</option>
           <option value="done">Concluído</option>
         </select>
+        <button class="btn" id="favBtn" type="button" aria-pressed="false">★ Favoritos</button>
         <button class="btn primary" id="add" type="button">Adicionar link</button>
       </div>
       <div class="count" id="count" aria-live="polite"></div>
       <ul class="list" id="list"></ul>
-      <div id="chat"><ul id="msgs" aria-live="polite"></ul>
-        <form id="msgForm" novalidate><input id="msgIn" type="text" maxlength="500" placeholder="Escreva uma mensagem" autocomplete="off" aria-label="Mensagem"><button class="btn primary" type="submit">Enviar</button></form>
-        <p class="conn" id="chatNote"></p></div>
     </main>
   </div>
 </div>
@@ -367,33 +344,20 @@
       <label for="fTitle">Título</label>
       <input id="fTitle" type="text" placeholder="Ex.: Active Directory na prática" autocomplete="off">
     </div>
-    <div class="field">
-      <label for="fSpace">Aba (para mover o link, escolha outra)</label>
-      <select id="fSpace"></select>
-    </div>
-    <div class="field" id="alsoField">
-      <label>Também aparecer em</label>
-      <div id="fAlso" style="display:flex;gap:.4rem 1rem;flex-wrap:wrap"></div>
-    </div>
     <div class="two">
-      <div class="field">
-        <label for="fTeam">Time</label>
-        <select id="fTeam">
-          <option value="blue">Blue team (defesa)</option>
-          <option value="red">Red team (ataque)</option>
-          <option value="both">Blue + Red</option>
-        </select>
+      <div class="field" id="fSubsF">
+        <label>Divisão interna</label>
+        <div class="chk" id="fSubs"></div>
       </div>
       <div class="field">
         <label for="fType">Tipo</label>
         <select id="fType"></select>
-        <div style="display:flex;gap:.4rem;margin-top:.4rem;flex-wrap:wrap"><button class="btn" type="button" id="tyAdd" hidden>+ Novo tipo</button><button class="btn" type="button" id="tyDel" hidden>Remover tipo</button></div>
       </div>
     </div>
     <div class="field">
-      <label for="fCat" id="lCat">Matérias (separe por vírgula)</label>
-      <input id="fCat" type="text" placeholder="Ex.: Pentest web, SIEM, Forense" autocomplete="off">
-      <div id="catSug" class="meta" style="margin-top:.4rem"></div>
+      <label for="fCat" id="lCat">Matéria</label>
+      <input id="fCat" type="text" list="catList" placeholder="Ex.: Pentest web, SIEM, Forense" autocomplete="off">
+      <datalist id="catList"></datalist>
     </div>
     <div class="field">
       <label for="fNote">Anotação (opcional)</label>
@@ -407,17 +371,14 @@
   </form>
 </dialog>
 
-<dialog id="spDlg">
-  <form id="spForm" method="dialog" novalidate>
-    <h2 id="spTitle">Nova repartição</h2>
-    <div class="field"><label for="spName">Nome</label><input id="spName" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Programação, Dados"></div>
-    <div class="two">
-      <div class="field"><label for="spIcon">Emoji</label><input id="spIcon" type="text" maxlength="4" value="📁"></div>
-      <div class="field"><label for="spKind">Tipo</label><select id="spKind"><option value="links">Biblioteca de links</option><option value="chat">Sala de chat</option></select></div>
-    </div>
-    <div class="field" id="spWField"><label for="spWriters">Quem escreve no chat</label><select id="spWriters"><option value="all">Todos os aprovados</option><option value="full">Só acesso total (e você)</option></select></div>
-    <div class="field"><label for="spColor">Cor da aba</label><input id="spColor" type="color" value="#5b9dff" style="height:2.6rem;padding:.2rem"></div>
-    <div class="row-btns"><button class="btn" type="button" id="spCancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
+<dialog id="sdlg">
+  <form id="sform" method="dialog" novalidate>
+    <h2>Repartições</h2>
+    <p class="help">Cada repartição é uma aba no topo. Em “Divisões internas” escreva as sub repartições separadas por vírgula (ex.: Blue team, Red team). Deixe vazio se a repartição não precisa.</p>
+    <div id="slist"></div>
+    <button class="btn" type="button" id="sadd">Adicionar repartição</button>
+    <div class="err" id="serr" role="alert"></div>
+    <div class="row-btns"><button class="btn" type="button" id="sclose">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
   </form>
 </dialog>
 
@@ -431,7 +392,7 @@
     <ul class="acc-list" id="accList"></ul>
     <div class="two">
       <div class="field"><label for="aEmail">E-mail da pessoa</label><input id="aEmail" type="email" autocomplete="off" placeholder="pessoa@email.com"></div>
-      <div class="field"><label for="aRole">Papel</label><select id="aRole"><option value="editor">Acesso total (vê e edita)</option><option value="contributor">Colaborador (adiciona e edita, não exclui)</option><option value="viewer">Só ver</option></select></div>
+      <div class="field"><label for="aRole">Papel</label><select id="aRole"><option value="editor">Acesso total (vê e edita)</option><option value="viewer">Só ver</option></select></div>
     </div>
     <div class="err" id="aErr" role="alert"></div>
     <div class="row-btns">
@@ -561,6 +522,14 @@
     vaga: ["Módulo Carreira · Vagas", "Transforme estudo em oportunidade."]
   };
   var links = [], section = "estudo", loaded = false;
+  var LEGACY = { blue: ["Blue team"], red: ["Red team"], both: ["Blue team", "Red team"] };
+  var DEFAULT_SECTIONS = [{ id: "estudo", name: "Cibersegurança", subs: ["Blue team", "Red team"] }, { id: "vaga", name: "Vagas", subs: [] }];
+  var sections = DEFAULT_SECTIONS.slice(), favs = {}, favOnly = false, unsubCfg = null, unsubFav = null;
+  function LB() { return LB() || LABELS.estudo; }
+  function curSec() { return sections.filter(function (x) { return x.id === section; })[0] || sections[0]; }
+  function subsOf() { return curSec().subs; }
+  function modOf() { return section === "vaga" ? "vaga" : /blue/i.test(teamFilter) ? "blue" : /red/i.test(teamFilter) ? "red" : "all"; }
+  function teamKey(l) { var b = l.subs.some(function (x) { return /blue/i.test(x); }), r = l.subs.some(function (x) { return /red/i.test(x); }); return b && r ? "both" : b ? "blue" : r ? "red" : "none"; }
   var teamFilter = "all", filterCat = "", editingId = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -574,17 +543,14 @@
     try { return new URL(u).href; } catch (e) { return ""; }
   }
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
-  function inSec(l) { return l.section === section || (l.also || []).indexOf(section) >= 0; }
-  var typeExtras = {}, unsubTy = null;
-  function typesFor(sec) { var b = baseTypes(sec), ex = (typeExtras[sec] || []).filter(function (t) { return b.indexOf(t) < 0; }); return b.concat(ex); }
-  function baseTypes(sec) { return sec === "vaga" ? JOB_TYPES : (sec === "estudo" ? TYPES : ["Curso", "Documentação", "Ferramenta", "Vídeo", "Artigo", "Projeto", "Outro"]); }
-  function fillTypes(sel, withAll, sec) {
-    sec = sec || section;
+  function inSec(l) { return l.section === section; }
+  function typesFor(sec) { return sec === "vaga" ? JOB_TYPES : TYPES; }
+  function fillTypes(sel, withAll) {
     sel.innerHTML = "";
     if (withAll) { var a = document.createElement("option"); a.value = ""; a.textContent = "Todos os tipos"; sel.appendChild(a); }
-    typesFor(sec).forEach(function (t) { var o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
+    typesFor(section).forEach(function (t) { var o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
   }
-  function inTeam(l, t) { return t === "all" || l.team === t || l.team === "both"; }
+  function inTeam(l, t) { return t === "all" || l.subs.indexOf(t) > -1; }
 
   function toast(msg) {
     var t = $("toast"); t.textContent = msg; t.classList.add("on");
@@ -594,18 +560,16 @@
   /* ---------- Firebase (Firestore + login por e-mail e senha) ---------- */
   var configured = !!FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf("__") !== 0;
   var A, B, F, auth, db;
-  var user = null, role = "none", canEdit = false, canDelete = false, isOwner = false, locked = false;
+  var user = null, role = "none", canEdit = false, isOwner = false, locked = false;
   var unsubLinks = null, unsubEditors = null, unsubReqs = null, editorsList = [], reqList = [], reqStatus = "", gateSkipped = false;
   var dirty = {}, saveT = {}, deferRender = false;
-  var ROLE_TXT = { owner: "dono", editor: "acesso total", contributor: "colaborador", viewer: "só vê", none: "aguardando aprovação do dono" };
+  var ROLE_TXT = { owner: "dono", editor: "acesso total", viewer: "só vê", none: "aguardando aprovação do dono" };
 
   function cleanOne(d) {
     return {
       id: String(d.id || uid()), url: String(d.url), title: String(d.title || host(d.url)),
-      section: String(d.section || "estudo"), team: TEAMS[d.team] ? d.team : "both", type: String(d.type || ""),
+      section: String(d.section || "estudo"), subs: Array.isArray(d.subs) ? d.subs.map(String) : ((!d.section || d.section === "estudo") ? (LEGACY[d.team] || []) : []), type: String(d.type || ""),
       cat: String(d.cat || ""), note: String(d.note || ""), added: Number(d.added) || Date.now(),
-      also: Array.isArray(d.also) ? d.also.filter(function (x) { return typeof x === "string"; }).slice(0, 30) : [],
-      ord: (typeof d.ord === "number" && isFinite(d.ord)) ? d.ord : null,
       notes: String(d.notes || ""), status: STATUS.indexOf(d.status) > -1 ? d.status : "todo",
       checklist: Array.isArray(d.checklist) ? d.checklist.filter(function (c) { return c && c.t; }).map(function (c) {
         return { id: String(c.id || uid()), t: String(c.t), d: !!c.d };
@@ -617,8 +581,8 @@
     return data.filter(function (d) { return d && d.url; }).map(cleanOne);
   }
   function toDoc(l) {
-    return { url: l.url, title: l.title, section: l.section, team: l.team, type: l.type, cat: l.cat, note: l.note,
-             added: l.added, also: l.also || [], ord: l.ord == null ? null : l.ord, notes: l.notes, checklist: l.checklist, status: l.status };
+    return { url: l.url, title: l.title, section: l.section, team: "both", subs: l.subs, type: l.type, cat: l.cat, note: l.note,
+             added: l.added, notes: l.notes, checklist: l.checklist, status: l.status };
   }
 
   function denied() {
@@ -636,7 +600,6 @@
   }
   function removeLink(id) {
     if (!guard()) return Promise.resolve(false);
-    if (!canDelete) { toast("Só quem tem acesso total pode excluir links."); return Promise.resolve(false); }
     return F.deleteDoc(F.doc(db, "links", id)).then(function () { return true; }).catch(fail);
   }
   function saveMany(items) {
@@ -686,14 +649,14 @@
     if (deferRender) { deferRender = false; setTimeout(render, 0); }
   });
 
-  function applyRole(r) { role = r; isOwner = r === "owner"; canEdit = r === "owner" || r === "editor" || r === "contributor"; canDelete = r === "owner" || r === "editor"; }
+  function applyRole(r) { role = r; isOwner = r === "owner"; canEdit = r === "owner" || r === "editor"; }
   function resolveRole(u) {
     if (!u || !u.email || !u.emailVerified) return Promise.resolve("none");
     var email = u.email.toLowerCase();
     if (email === OWNER_EMAIL.toLowerCase()) return Promise.resolve("owner");
     return F.getDoc(F.doc(db, "editors", email)).then(function (s) {
       var r = s.exists() ? s.data().role : "none";
-      return (r === "editor" || r === "contributor" || r === "viewer") ? r : "none";
+      return (r === "editor" || r === "viewer") ? r : "none";
     }).catch(function () { return "none"; });
   }
   /* Quem entra sem permissão gera um pedido de acesso para o dono aprovar */
@@ -739,20 +702,14 @@
     red: { name: "Cyber Dragon Infinity", w: 447, h: 447, src: "images/infinity.webp" },
     vaga: { name: "Primeiro Dragão Cibernético", w: 310, h: 308, src: "images/proto.webp" }
   };
-  function currentModule() { return section === "vaga" ? "vaga" : teamFilter; }
+  function currentModule() { return modOf(); }
   function dragonImg(mod) {
     var d = DRAGONS[mod] || DRAGONS.all;
     return '<img class="dragon-img" src="' + d.src + '" alt="Dragão do módulo: ' + d.name + '" width="' + d.w + '" height="' + d.h + '">';
   }
 
   function renderBanner() {
-    if (isCustom()) {
-      var cs = curSpace();
-      $("modName").textContent = cs ? cs.name : ""; $("modTag").textContent = cs ? (cs.kind === "chat" ? "Conversa da comunidade, moderada pelo dono." : "Links e estudos desta repartição.") : "";
-      var ic = document.createElement("div"); ic.style.cssText = "font-size:5rem;text-align:center;line-height:1.2"; ic.textContent = cs ? cs.icon : "";
-      $("dragon").innerHTML = ""; $("dragon").appendChild(ic); return;
-    }
-    var mod = section === "vaga" ? "vaga" : teamFilter;
+    var mod = modOf();
     $("modName").textContent = MODULES[mod][0];
     $("modTag").textContent = MODULES[mod][1];
     var done = links.filter(function (l) { return l.section === "estudo" && statusOf(l) === "done"; }).length;
@@ -770,50 +727,40 @@
   }
 
   function renderTeams() {
-    document.documentElement.setAttribute("data-module", section === "vaga" ? "vaga" : (isCustom() ? "all" : teamFilter));
-    document.documentElement.setAttribute("data-custom", isCustom() ? "1" : "");
-    document.documentElement.setAttribute("data-kind", isChat() ? "chat" : "links");
-    var cs0 = isCustom() ? curSpace() : null, rt = document.documentElement;
-    if (cs0 && cs0.color) { rt.style.setProperty("--accent", cs0.color); rt.style.setProperty("--accent-ink", inkFor(cs0.color)); }
-    else { rt.style.removeProperty("--accent"); rt.style.removeProperty("--accent-ink"); }
-    document.documentElement.setAttribute("data-team", teamFilter);
-    document.querySelectorAll(".teams button").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.t === teamFilter));
+    if (!sections.some(function (x) { return x.id === section; })) section = sections[0].id;
+    if (teamFilter !== "all" && subsOf().indexOf(teamFilter) < 0) teamFilter = "all";
+    var M = modOf(); document.documentElement.setAttribute("data-module", M); document.documentElement.setAttribute("data-team", M);
+    var tb = $("teams"); tb.innerHTML = ""; tb.hidden = !subsOf().length;
+    ["all"].concat(subsOf()).forEach(function (n) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.t = /blue/i.test(n) ? "blue" : /red/i.test(n) ? "red" : "all";
+      b.textContent = n === "all" ? "Todos" : n; b.setAttribute("aria-pressed", String(n === teamFilter));
+      b.addEventListener("click", function () { teamFilter = n; filterCat = ""; writeLS(TEAM_KEY, teamFilter); render(); });
+      tb.appendChild(b);
     });
+    var sb = $("secs"); sb.innerHTML = "";
+    sections.forEach(function (x) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.sec = x.id; b.textContent = x.name; b.setAttribute("aria-pressed", String(x.id === section));
+      b.addEventListener("click", function () { section = x.id; teamFilter = "all"; filterCat = ""; $("q").value = ""; writeLS(SECTION_KEY, section); renderSection(); render(); });
+      sb.appendChild(b);
+    });
+    if (canEdit) { var e = document.createElement("button"); e.type = "button"; e.textContent = "✎"; e.title = "Editar repartições"; e.setAttribute("aria-label", "Editar repartições"); e.addEventListener("click", openSecDlg); sb.appendChild(e); }
   }
   function renderProgress() {
-    var mine = links.filter(inSec);
-    if (isCustom()) {
-      var dn = mine.filter(function (l) { return statusOf(l) === "done"; }).length;
-      $("pbL").textContent = "Concluídos"; $("pbT").textContent = dn + " de " + mine.length;
-      $("pbB").style.width = (mine.length ? Math.round(dn / mine.length * 100) : 0) + "%"; $("prW").hidden = true; return;
-    }
-    if (section === "vaga") {
-      var seen = mine.filter(function (l) { return statusOf(l) !== "todo"; }).length;
-      $("pbL").textContent = "Já vistas";
-      $("pbT").textContent = seen + " de " + mine.length + " vagas";
-      $("pbB").style.width = (mine.length ? Math.round(seen / mine.length * 100) : 0) + "%";
-      $("prW").hidden = true;
-      return;
-    }
-    $("prW").hidden = false;
-    $("pbL").textContent = "Blue team";
-    [["blue", "pbT", "pbB"], ["red", "prT", "prB"]].forEach(function (p) {
-      var all = mine.filter(function (l) { return inTeam(l, p[0]); });
-      var done = all.filter(function (l) { return statusOf(l) === "done"; }).length;
-      $(p[1]).textContent = done + " de " + all.length + " concluídos";
-      $(p[2]).style.width = (all.length ? Math.round(done / all.length * 100) : 0) + "%";
+    var mine = links.filter(inSec), box = $("prog"); box.innerHTML = "";
+    var rows = subsOf().length ? subsOf().map(function (n) { return [n, mine.filter(function (l) { return l.subs.indexOf(n) > -1; })]; }) : [[section === "vaga" ? "Já vistas" : "Concluídos", mine]];
+    rows.forEach(function (r) {
+      var d = r[1].filter(function (l) { return section === "vaga" ? statusOf(l) !== "todo" : statusOf(l) === "done"; }).length;
+      var w = document.createElement("div"); w.innerHTML = '<div class="row"><span></span><span></span></div><div class="bar-bg"><div class="bar-fg"></div></div>';
+      var sp = w.querySelectorAll("span"); sp[0].textContent = r[0]; sp[1].textContent = d + " de " + r[1].length;
+      var f = w.querySelector(".bar-fg"); f.style.width = (r[1].length ? Math.round(d / r[1].length * 100) : 0) + "%";
+      f.style.background = /blue/i.test(r[0]) ? "var(--blue)" : /red/i.test(r[0]) ? "var(--red)" : "var(--accent)"; box.appendChild(w);
     });
-  }
-  function catsOf(l) {
-    var seen = {};
-    return String(l.cat || "").split(",").map(function (x) { return x.trim(); }).filter(function (x) { var k = x.toLowerCase(); if (!x || seen[k]) return false; seen[k] = 1; return true; });
   }
   function renderCats() {
     var ul = $("cats"); ul.innerHTML = "";
     var scoped = links.filter(function (l) { return inSec(l) && inTeam(l, teamFilter); });
     var map = {};
-    scoped.forEach(function (l) { var cs = catsOf(l); if (!cs.length) cs = ["Sem matéria"]; cs.forEach(function (c) { map[c] = (map[c] || 0) + 1; }); });
+    scoped.forEach(function (l) { var c = l.cat || "Sem matéria"; map[c] = (map[c] || 0) + 1; });
     var names = Object.keys(map).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); });
     var all = [{ name: "", label: "Todas", n: scoped.length }].concat(names.map(function (c) { return { name: c, label: c, n: map[c] }; }));
     if (filterCat && !map[filterCat]) filterCat = "";
@@ -830,9 +777,9 @@
   function visible() {
     var q = $("q").value.trim().toLowerCase(), st = $("statusFilter").value, ty = $("typeFilter").value;
     return links.filter(function (l) {
-      if (!inSec(l) || !inTeam(l, teamFilter)) return false;
-      var cl = catsOf(l), c = cl.length ? cl.join(" ") : "Sem matéria";
-      if (filterCat && (cl.length ? cl.indexOf(filterCat) < 0 : filterCat !== "Sem matéria")) return false;
+      if (favOnly ? !favs[l.id] : (!inSec(l) || !inTeam(l, teamFilter))) return false;
+      var c = l.cat || "Sem matéria";
+      if (!favOnly && filterCat && c !== filterCat) return false;
       if (st && statusOf(l) !== st) return false;
       if (ty && l.type !== ty) return false;
       if (q && (l.title + " " + l.url + " " + l.note + " " + c + " " + l.type).toLowerCase().indexOf(q) === -1) return false;
@@ -896,24 +843,6 @@
 
   function chip(text, cls) { var s = document.createElement("span"); s.className = "chip" + (cls ? " " + cls : ""); s.textContent = text; return s; }
 
-  function sortKey(l) { return typeof l.ord === "number" ? l.ord : -l.added; }
-  function byOrder(a, b) { return sortKey(a) - sortKey(b); }
-  var dragLink = null;
-  function saveLinkOrder(ids) {
-    if (!guard()) return;
-    var ch = [];
-    ids.forEach(function (id, i) { var l = links.filter(function (x) { return x.id === id; })[0]; if (l && l.ord !== i + 1) { l.ord = i + 1; ch.push({ id: id, ord: i + 1 }); } });
-    render();
-    for (var k = 0; k < ch.length; k += 400) {
-      var wb = F.writeBatch(db); ch.slice(k, k + 400).forEach(function (c) { wb.update(F.doc(db, "links", c.id), { ord: c.ord }); });
-      wb.commit().catch(fail);
-    }
-  }
-  function moveLink(fromId, toId, after) {
-    var ids = links.filter(inSec).sort(byOrder).map(function (x) { return x.id; }), f = ids.indexOf(fromId);
-    if (f < 0 || fromId === toId) return; ids.splice(f, 1);
-    var t = ids.indexOf(toId); if (t < 0) return; ids.splice(after ? t + 1 : t, 0, fromId); saveLinkOrder(ids);
-  }
   function renderList() {
     var ul = $("list"); ul.innerHTML = "";
     var items = visible(), total = links.filter(inSec).length;
@@ -937,18 +866,18 @@
         b1.addEventListener("click", function () { openDialog(); });
         var b2 = document.createElement("button"); b2.className = "btn"; b2.type = "button"; b2.textContent = "Adicionar sugestões";
         b2.addEventListener("click", addStarter);
-        li.appendChild(b1); if (!isCustom()) li.appendChild(b2);
+        li.appendChild(b1); li.appendChild(b2);
       }
       ul.appendChild(li); return;
     }
 
-    items.sort(byOrder).forEach(function (l) {
+    items.sort(function (a, b) { return b.added - a.added; }).forEach(function (l) {
       var s = statusOf(l);
-      var li = document.createElement("li"); li.className = "item"; li.dataset.s = s; li.dataset.team = l.team;
+      var li = document.createElement("li"); li.className = "item"; li.dataset.s = s; li.dataset.team = teamKey(l);
 
       var st = document.createElement("button");
       st.type = "button"; st.className = "state"; st.dataset.s = s;
-      st.setAttribute("aria-label", "Status: " + (LABELS[section] || LABELS.estudo)[s] + ". Clique para mudar."); st.title = (LABELS[section] || LABELS.estudo)[s];
+      st.setAttribute("aria-label", "Status: " + LB()[s] + ". Clique para mudar."); st.title = LB()[s];
       st.addEventListener("click", function () {
         if (!guard()) return;
         var ns = STATUS[(STATUS.indexOf(s) + 1) % STATUS.length];
@@ -965,9 +894,9 @@
       var main = document.createElement("div"); main.className = "main";
       var a = document.createElement("a"); a.className = "title"; a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = l.title;
       var meta = document.createElement("div"); meta.className = "meta";
-      meta.appendChild(chip(TEAMS[l.team], "t-" + l.team));
+      l.subs.forEach(function (x) { meta.appendChild(chip(x, /blue/i.test(x) ? "t-blue" : /red/i.test(x) ? "t-red" : "t-both")); });
       if (l.type) meta.appendChild(chip(l.type));
-      (catsOf(l).length ? catsOf(l) : ["Sem matéria"]).forEach(function (c) { meta.appendChild(chip(c)); });
+      meta.appendChild(chip(l.cat || "Sem matéria"));
       if (l.checklist.length) meta.appendChild(chip("Checklist " + l.checklist.filter(function (c) { return c.d; }).length + "/" + l.checklist.length));
       if (l.notes) meta.appendChild(chip("Notas"));
       var hs = document.createElement("span"); hs.textContent = host(l.url); meta.appendChild(hs);
@@ -975,6 +904,9 @@
       if (l.note) { var n = document.createElement("p"); n.className = "note"; n.textContent = l.note; main.appendChild(n); }
 
       var acts = document.createElement("div"); acts.className = "acts";
+      var fv = document.createElement("button"); fv.type = "button"; fv.textContent = favs[l.id] ? "★" : "☆"; fv.title = "Favorito";
+      fv.setAttribute("aria-pressed", String(!!favs[l.id])); fv.setAttribute("aria-label", (favs[l.id] ? "Remover dos favoritos: " : "Favoritar: ") + l.title);
+      fv.addEventListener("click", function () { toggleFav(l.id); });
       var dt = document.createElement("button"); dt.type = "button"; dt.textContent = openIds[l.id] ? "Fechar" : "Detalhes";
       dt.setAttribute("aria-expanded", String(!!openIds[l.id]));
       dt.addEventListener("click", function () { openIds[l.id] = !openIds[l.id]; renderList(); });
@@ -986,24 +918,7 @@
           removeLink(l.id);
         }
       });
-      var ix = items.indexOf(l);
-      if (canEdit) {
-        var gp = document.createElement("button"); gp.type = "button"; gp.className = "grip"; gp.textContent = "⠿"; gp.title = "Arraste para reordenar"; gp.setAttribute("aria-label", "Arrastar para reordenar"); gp.draggable = true;
-        gp.addEventListener("dragstart", function (e) { dragLink = l.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", l.id); e.dataTransfer.setDragImage(li, 0, 0); } catch (_) {} });
-        gp.addEventListener("dragend", function () { dragLink = null; });
-        var up = document.createElement("button"); up.type = "button"; up.textContent = "▲"; up.title = "Subir"; up.setAttribute("aria-label", "Subir"); up.disabled = ix <= 0;
-        up.addEventListener("click", function () { moveLink(l.id, items[ix - 1].id, false); });
-        var dn = document.createElement("button"); dn.type = "button"; dn.textContent = "▼"; dn.title = "Descer"; dn.setAttribute("aria-label", "Descer"); dn.disabled = ix >= items.length - 1;
-        dn.addEventListener("click", function () { moveLink(l.id, items[ix + 1].id, true); });
-        acts.appendChild(gp); acts.appendChild(up); acts.appendChild(dn);
-        li.addEventListener("dragover", function (e) { if (dragLink && dragLink !== l.id) { e.preventDefault(); li.classList.add("over"); } });
-        li.addEventListener("dragleave", function () { li.classList.remove("over"); });
-        li.addEventListener("drop", function (e) {
-          e.preventDefault(); li.classList.remove("over"); var f = dragLink; dragLink = null;
-          var r = li.getBoundingClientRect(); if (f) moveLink(f, l.id, e.clientY > r.top + r.height / 2);
-        });
-      }
-      acts.appendChild(dt); if (canEdit) acts.appendChild(ed); if (canDelete) acts.appendChild(del);
+      acts.appendChild(fv); acts.appendChild(dt); if (canEdit) { acts.appendChild(ed); acts.appendChild(del); }
       li.appendChild(st); li.appendChild(ico); li.appendChild(main); li.appendChild(acts);
       if (openIds[l.id]) li.appendChild(buildDetail(l));
       ul.appendChild(li);
@@ -1017,6 +932,7 @@
   function render() { renderTeams(); renderBanner(); renderProgress(); renderCats(); renderList(); }
 
   function addStarter() {
+    if (section !== "estudo" && section !== "vaga") { toast("Sugestões existem só para Cibersegurança e Vagas."); return; }
     var now = Date.now();
     var add = (section === "vaga" ? JOB_STARTER : STARTER).map(function (s, i) {
       return { id: uid(), section: section, url: s.url, title: s.title, team: s.team, type: s.type, cat: s.cat, note: s.note, added: now - i };
@@ -1027,125 +943,67 @@
   /* ---------- Adicionar / editar ---------- */
   var dlg = $("dlg");
   function fillCatList() {
-    var t = $("fTeam").value, sec = targetSec(), seen = {}, box = $("catSug"); box.innerHTML = "";
-    var pool = sec === "vaga" ? JOB_CATS.slice() : (sec === "estudo" ? (t === "both" ? CATS.both.concat(CATS.blue, CATS.red) : CATS[t].concat(CATS.both)) : []);
-    links.forEach(function (l) { if (l.section === sec || (l.also || []).indexOf(sec) >= 0) pool = pool.concat(catsOf(l)); });
-    catsOf({ cat: $("fCat").value }).forEach(function (c) { seen[c.toLowerCase()] = 1; });
-    var n = 0;
-    pool.forEach(function (c) {
-      var k = c.toLowerCase(); if (seen[k] || n >= 24) return; seen[k] = 1; n++;
-      var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.style.cursor = "pointer"; b.textContent = "+ " + c;
-      b.addEventListener("click", function () { var cur = catsOf({ cat: $("fCat").value }); cur.push(c); $("fCat").value = cur.join(", "); fillCatList(); });
-      box.appendChild(b);
-    });
+    var seen = {}, dl = $("catList"); dl.innerHTML = "";
+    var pool = section === "vaga" ? JOB_CATS.slice() : section === "estudo" ? CATS.both.concat(CATS.blue, CATS.red) : [];
+    links.forEach(function (l) { if (l.cat && l.section === section) pool.push(l.cat); });
+    pool.forEach(function (c) { if (seen[c]) return; seen[c] = 1; var o = document.createElement("option"); o.value = c; dl.appendChild(o); });
   }
-  $("fCat").addEventListener("input", fillCatList);
-  function targetSec() { return $("fSpace").value || section; }
-  function fillSpaceSel(cur) {
-    var sel = $("fSpace"); sel.innerHTML = "";
-    [["estudo", "Estudos"], ["vaga", "Vagas"]].concat(spaces.filter(function (x) { return x.kind === "links"; }).map(function (x) { return [x.id, x.icon + " " + x.name]; }))
-      .forEach(function (p) { var o = document.createElement("option"); o.value = p[0]; o.textContent = p[1]; sel.appendChild(o); });
-    sel.value = cur; if (sel.value !== cur) sel.value = section;
-  }
-  function checkedAlso() { return Array.prototype.map.call($("fAlso").querySelectorAll("input:checked"), function (i) { return i.value; }); }
-  function fillAlso(sel) {
-    var box = $("fAlso"), keep = sel || checkedAlso(), prim = $("fSpace").value; box.innerHTML = "";
-    Array.prototype.forEach.call($("fSpace").options, function (o) {
-      if (o.value === prim) return;
-      var lb = document.createElement("label"), cb = document.createElement("input");
-      lb.style.cssText = "display:flex;gap:.35rem;align-items:center;font-weight:400"; cb.type = "checkbox"; cb.value = o.value; cb.style.cssText = "width:auto;margin:0"; cb.checked = keep.indexOf(o.value) >= 0;
-      lb.appendChild(cb); lb.appendChild(document.createTextNode(o.textContent)); box.appendChild(lb);
-    });
-    $("alsoField").hidden = !box.children.length;
-  }
-  function dlgType(want) {
-    var sec = targetSec(), custom = sec !== "estudo" && sec !== "vaga";
-    $("fTeam").closest(".field").hidden = custom; if (custom) $("fTeam").value = "both";
-    fillTypes($("fType"), false, sec);
-    var t = want || typesFor(sec)[0];
-    if (typesFor(sec).indexOf(t) === -1) { var o = document.createElement("option"); o.textContent = t; $("fType").appendChild(o); }
-    $("fType").value = t; tyBtns();
-  }
-  function tyBtns() { var ex = typeExtras[targetSec()] || []; $("tyAdd").hidden = !isOwner; $("tyDel").hidden = !(isOwner && ex.indexOf($("fType").value) >= 0); }
-  function saveExtras(sec, arr) {
-    var o = {}; o[sec] = arr;
-    return F.setDoc(F.doc(db, "settings", "types"), o, { merge: true }).then(function () { typeExtras[sec] = arr; return true; }, function () { toast("Não foi possível salvar o tipo."); return false; });
-  }
-  $("fSpace").addEventListener("change", function () { fillAlso(); dlgType($("fType").value); fillCatList(); });
-  $("fType").addEventListener("change", tyBtns);
-  $("tyAdd").addEventListener("click", function () {
-    var sec = targetSec(), n = (prompt("Nome do novo tipo:") || "").trim().slice(0, 30); if (!n) return;
-    var hit = typesFor(sec).filter(function (t) { return t.toLowerCase() === n.toLowerCase(); })[0];
-    if (hit) { dlgType(hit); return; }
-    saveExtras(sec, (typeExtras[sec] || []).concat(n)).then(function (ok) { if (ok) dlgType(n); });
-  });
-  $("tyDel").addEventListener("click", function () {
-    var sec = targetSec(), t = $("fType").value;
-    if (!confirm("Remover o tipo “" + t + "”? Links que já usam esse tipo continuam com ele.")) return;
-    saveExtras(sec, (typeExtras[sec] || []).filter(function (x) { return x !== t; })).then(function (ok) { if (ok) dlgType(""); });
-  });
   function openDialog(l) {
     if (!guard()) return;
     editingId = l ? l.id : null;
     var job = section === "vaga";
     $("dlgTitle").textContent = (l ? "Editar " : "Adicionar ") + (job ? "vaga" : "link");
-    $("lCat").textContent = job ? "Cargos ou áreas (separe por vírgula)" : "Matérias (separe por vírgula)";
+    $("lCat").textContent = job ? "Cargo ou área" : "Matéria";
     $("fCat").placeholder = job ? "Ex.: Analista SOC, Pentester, Júnior" : "Ex.: Pentest web, SIEM, Forense";
     $("fTitle").placeholder = job ? "Ex.: Analista SOC N1 na Empresa X" : "Ex.: Active Directory na prática";
     $("fNote").placeholder = job ? "Salário, local, prazo de inscrição..." : "O que você quer aprender com esse link?";
     $("fUrl").value = l ? l.url : "";
     $("fTitle").value = l ? l.title : "";
-    $("fTeam").value = l ? l.team : (teamFilter === "all" ? "both" : teamFilter);
-    fillSpaceSel(l ? l.section : section); fillAlso(l ? (l.also || []) : []); dlgType(l && l.type ? l.type : "");
+    var sb = $("fSubs"); sb.innerHTML = ""; $("fSubsF").hidden = !subsOf().length;
+    subsOf().forEach(function (n) {
+      var lb = document.createElement("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.value = n;
+      cb.checked = l ? l.subs.indexOf(n) > -1 : (teamFilter === "all" || teamFilter === n);
+      lb.appendChild(cb); lb.appendChild(document.createTextNode(n)); sb.appendChild(lb);
+    });
+    fillTypes($("fType"), false);
+    $("fType").value = l && l.type ? l.type : typesFor(section)[0];
+    if (l && l.type && typesFor(section).indexOf(l.type) === -1) { var o = document.createElement("option"); o.textContent = l.type; $("fType").appendChild(o); $("fType").value = l.type; }
     $("fCat").value = l ? l.cat : (filterCat || "");
     $("fNote").value = l ? l.note : "";
     $("err").textContent = "";
     fillCatList();
     dlg.showModal(); $("fUrl").focus();
   }
-  $("fTeam").addEventListener("change", fillCatList);
   $("add").addEventListener("click", function () { openDialog(); });
   $("cancel").addEventListener("click", function () { dlg.close(); });
   $("form").addEventListener("submit", function (e) {
     e.preventDefault();
     var url = normalizeUrl($("fUrl").value);
     if (!url) { $("err").textContent = "Digite um endereço válido, como https://exemplo.com"; $("fUrl").focus(); return; }
-    var rec = { section: targetSec(), also: checkedAlso(), url: url, title: $("fTitle").value.trim() || host(url), team: $("fTeam").value, type: $("fType").value, cat: catsOf({ cat: $("fCat").value }).join(", "), note: $("fNote").value.trim() };
+    var rec = { url: url, title: $("fTitle").value.trim() || host(url), subs: Array.prototype.map.call($("fSubs").querySelectorAll("input:checked"), function (c) { return c.value; }), type: $("fType").value, cat: $("fCat").value.trim(), note: $("fNote").value.trim() };
     var base = editingId ? links.filter(function (x) { return x.id === editingId; })[0] : null;
     var obj = base ? Object.assign({}, base, rec)
-                   : Object.assign({}, rec, { id: uid(), added: Date.now(), status: "todo" });
+                   : Object.assign({}, rec, { id: uid(), added: Date.now(), section: section, status: "todo" });
     $("save").disabled = true;
     saveLink(obj).then(function (ok) {
-      $("save").disabled = false; if (ok) {
-        var moved = editingId && obj.section !== section; dlg.close(); render();
-        if (moved) { var dst = $("fSpace").selectedOptions[0]; toast("Link movido para " + (dst ? dst.textContent : "outra aba") + "."); }
-      }
+      $("save").disabled = false; if (ok) { dlg.close(); render(); }
     });
   });
 
   /* ---------- Filtros ---------- */
-  document.querySelectorAll(".teams button").forEach(function (b) {
-    b.addEventListener("click", function () { teamFilter = b.dataset.t; filterCat = ""; writeLS(TEAM_KEY, teamFilter); render(); });
-  });
   $("q").addEventListener("input", renderList);
   $("statusFilter").addEventListener("change", renderList);
   $("typeFilter").addEventListener("change", renderList);
   function renderSection() {
-    paintTabs(); paintBar(); syncChat();
-    var job = section === "vaga", L = LABELS[section] || LABELS.estudo;
+    var job = section === "vaga", L = LB();
     document.querySelectorAll(".sections button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.sec === section)); });
-    $("sub").textContent = job ? "Sites e anúncios de vagas em segurança, para Blue e Red team." : (isCustom() ? "Repartição: " + ((curSpace() || {}).name || "") : "Seus links de Blue team e Red team, num só lugar.");
+    $("sub").textContent = job ? "Sites e anúncios de vagas em segurança, para Blue e Red team." : "Seus links de Blue team e Red team, num só lugar.";
     $("catTitle").textContent = job ? "Cargos e áreas" : "Matérias";
     $("add").textContent = job ? "Adicionar vaga" : "Adicionar link";
     $("q").placeholder = job ? "Buscar por vaga, site ou anotação" : "Buscar por título, site ou anotação";
     fillTypes($("typeFilter"), true);
     $("statusFilter").innerHTML = '<option value="">Todos os status</option><option value="todo">' + L.todo + '</option><option value="doing">' + L.doing + '</option><option value="done">' + L.done + '</option>';
   }
-  function goSection(id) { section = id; filterCat = ""; $("q").value = ""; writeLS(SECTION_KEY, section); renderSection(); render(); }
-  document.querySelectorAll(".sections button").forEach(function (b) {
-    b.addEventListener("click", function () { goSection(b.dataset.sec); });
-  });
-
   /* ---------- Exportar / importar ---------- */
   $("export").addEventListener("click", function () {
     var blob = new Blob([JSON.stringify(links, null, 2)], { type: "application/json" });
@@ -1171,133 +1029,69 @@
     r.readAsText(f);
   });
 
-  /* ---------- Repartições (spaces) e chat moderado ---------- */
-  var spaces = [], mutedMap = {}, unsubSp = null, unsubMu = null, unsubMsg = null, msgRoom = null, msgs = [], lastMsg = 0;
-  function curSpace() { return spaces.filter(function (x) { return x.id === section; })[0] || null; }
-  function isCustom() { return section !== "estudo" && section !== "vaga"; }
-  function isChat() { var x = curSpace(); return !!x && x.kind === "chat"; }
-  var dragId = null;
-  function saveOrder(ids) { var wb = F.writeBatch(db); ids.forEach(function (id, i) { wb.update(F.doc(db, "spaces", id), { order: i + 1 }); }); wb.commit().catch(fail); }
-  function reorder(fromId, toId) {
-    var ids = spaces.map(function (x) { return x.id; }), f = ids.indexOf(fromId), t = ids.indexOf(toId);
-    if (f < 0 || t < 0 || f === t) return; ids.splice(t, 0, ids.splice(f, 1)[0]); saveOrder(ids);
-  }
-  function moveSpace(id, d) {
-    var ids = spaces.map(function (x) { return x.id; }), i = ids.indexOf(id), j = i + d;
-    if (i < 0 || j < 0 || j >= ids.length) return; ids.splice(j, 0, ids.splice(i, 1)[0]); saveOrder(ids);
-  }
-  function paintTabs() {
-    var box = $("spTabs"); box.innerHTML = "";
-    spaces.forEach(function (x) {
-      var b = document.createElement("button"); b.type = "button"; b.dataset.sec = x.id; b.textContent = x.icon + " " + x.name;
-      if (x.color) { b.dataset.c = "1"; b.style.setProperty("--tc", x.color); b.style.setProperty("--tcink", inkFor(x.color)); }
-      b.addEventListener("click", function () { goSection(x.id); });
-      if (isOwner) {
-        b.draggable = true; b.title = "Arraste para reordenar";
-        b.addEventListener("dragstart", function (e) { dragId = x.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", x.id); } catch (_) {} });
-        b.addEventListener("dragover", function (e) { if (dragId) { e.preventDefault(); b.classList.add("over"); } });
-        b.addEventListener("dragleave", function () { b.classList.remove("over"); });
-        b.addEventListener("drop", function (e) { e.preventDefault(); b.classList.remove("over"); var f = dragId; dragId = null; reorder(f, x.id); });
-        b.addEventListener("dragend", function () { dragId = null; });
-      }
-      box.appendChild(b);
-    });
-    $("spNew").hidden = !isOwner;
-  }
-  function paintBar() {
-    var bar = $("spBar"), x = curSpace(); bar.innerHTML = ""; bar.hidden = !(isOwner && x); if (bar.hidden) return;
-    function mk(t, fn, c) { var b = document.createElement("button"); b.type = "button"; b.className = "btn" + (c ? " " + c : ""); b.textContent = t; b.addEventListener("click", fn); bar.appendChild(b); }
-    mk("◀ Mover", function () { moveSpace(x.id, -1); });
-    mk("Mover ▶", function () { moveSpace(x.id, 1); });
-    mk("Editar nome, ícone e cor", function () { openSp(x); });
-    if (x.kind === "chat") mk(x.locked ? "Destrancar sala" : "Trancar sala", function () { F.updateDoc(F.doc(db, "spaces", x.id), { locked: !x.locked }).catch(fail); });
-    mk("Excluir repartição", function () {
-      if (!confirm("Excluir “" + x.name + "” e tudo o que há nela?")) return;
-      var wb = F.writeBatch(db); wb.delete(F.doc(db, "spaces", x.id));
-      links.filter(function (l) { return l.section === x.id; }).slice(0, 400).forEach(function (l) { wb.delete(F.doc(db, "links", l.id)); });
-      wb.commit().then(function () { goSection("estudo"); }).catch(fail);
-    }, "danger");
-  }
-  function inkFor(h) { var r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#0a0e1a" : "#ffffff"; }
-  var spEdit = null, spDlg = $("spDlg");
-  function openSp(x) {
-    if (!isOwner) return;
-    spEdit = x || null; $("spTitle").textContent = x ? "Editar repartição" : "Nova repartição";
-    $("spName").value = x ? x.name : ""; $("spIcon").value = x ? x.icon : "📁"; $("spKind").value = x ? x.kind : "links"; $("spKind").disabled = !!x;
-    $("spColor").value = x && x.color ? x.color : "#5b9dff"; $("spWriters").value = x && x.writers === "full" ? "full" : "all"; spW(); spDlg.showModal(); $("spName").focus();
-  }
-  function spW() { $("spWField").hidden = $("spKind").value !== "chat"; }
-  $("spKind").addEventListener("change", spW);
-  $("spNew").addEventListener("click", function () { openSp(); });
-  $("spCancel").addEventListener("click", function () { spDlg.close(); });
-  $("spForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var n = $("spName").value.trim(); if (!n) { $("spName").focus(); return; }
-    var col = /^#[0-9a-f]{6}$/i.test($("spColor").value) ? $("spColor").value : "#5b9dff";
-    var data = { name: n.slice(0, 40), icon: ($("spIcon").value.trim() || "📁").slice(0, 4), color: col, writers: ($("spKind").value === "chat" && $("spWriters").value === "full") ? "full" : "all" };
-    if (spEdit) { F.updateDoc(F.doc(db, "spaces", spEdit.id), data).then(function () { spDlg.close(); }).catch(fail); return; }
-    var id = uid(); data.kind = $("spKind").value === "chat" ? "chat" : "links"; data.locked = false; data.order = Date.now(); data.createdAt = Date.now();
-    F.setDoc(F.doc(db, "spaces", id), data).then(function () { spDlg.close(); goSection(id); }).catch(fail);
-  });
-  function subscribeSpaces() {
-    if (unsubTy) { unsubTy(); unsubTy = null; } typeExtras = {};
-    if (unsubSp) { unsubSp(); unsubSp = null; } if (unsubMu) { unsubMu(); unsubMu = null; }
-    spaces = []; mutedMap = {};
-    if (role === "none") { if (isCustom()) section = "estudo"; renderSection(); return; }
-    unsubTy = F.onSnapshot(F.doc(db, "settings", "types"), function (snap) { typeExtras = snap.exists() ? snap.data() : {}; renderSection(); }, function () {});
-    unsubSp = F.onSnapshot(F.collection(db, "spaces"), function (snap) {
-      spaces = snap.docs.map(function (d) { var v = d.data(); return { id: d.id, name: String(v.name || "Sem nome"), icon: String(v.icon || "📁"), kind: v.kind === "chat" ? "chat" : "links", locked: !!v.locked, order: v.order || 0, color: /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "", writers: v.writers === "full" ? "full" : "all" }; })
-        .sort(function (a, b) { return a.order - b.order; });
-      if (isCustom() && !curSpace()) section = "estudo";
-      renderSection(); render();
-    }, function () {});
-    if (isOwner) unsubMu = F.onSnapshot(F.collection(db, "muted"), function (snap) { mutedMap = {}; snap.docs.forEach(function (d) { mutedMap[d.id] = 1; }); paintChat(); }, function () {});
-  }
-  function syncChat() {
-    var want = (db && isChat() && user && user.emailVerified && role !== "none") ? section : null;
-    if (want !== msgRoom) {
-      if (unsubMsg) { unsubMsg(); unsubMsg = null; } msgs = []; msgRoom = want;
-      if (want) unsubMsg = F.onSnapshot(F.query(F.collection(db, "spaces", want, "messages"), F.orderBy("at", "desc"), F.limit(100)), function (snap) {
-        msgs = snap.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }).reverse(); paintChat();
-      }, function () { msgs = []; paintChat(); });
-    }
-    paintChat();
-  }
-  function paintChat() {
-    var ul = $("msgs"), x = curSpace(); ul.innerHTML = "";
-    var noW = !!x && x.writers === "full" && !(isOwner || role === "editor");
-    var shut = !msgRoom || (x && x.locked && !isOwner) || noW;
-    $("msgForm").hidden = !!shut;
-    $("chatNote").textContent = !msgRoom ? "Entre com uma conta aprovada pelo dono para participar da conversa." : (x && x.locked ? (isOwner ? "Sala trancada: só você escreve." : "Sala trancada pelo dono.") : (noW ? "Nesta sala só quem tem acesso total escreve." : "Seja respeitoso. O dono modera as conversas."));
-    msgs.forEach(function (m) {
-      var li = document.createElement("li"), n = document.createElement("b"), w = document.createElement("span"), t = document.createElement("span");
-      n.textContent = m.name + (m.owner ? " · dono" : ""); w.className = "w";
-      w.textContent = new Date(m.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-      t.className = "t"; t.textContent = m.text; li.appendChild(n); li.appendChild(w);
-      function mk(label, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.style.padding = ".1rem .5rem"; b.textContent = label; b.addEventListener("click", fn); li.appendChild(b); }
-      if (user && (isOwner || m.uid === user.uid)) mk("Apagar", function () { F.deleteDoc(F.doc(db, "spaces", msgRoom, "messages", m.id)).catch(fail); });
-      if (isOwner && user && m.uid !== user.uid) mk(mutedMap[m.uid] ? "Liberar" : "Silenciar", function () {
-        (mutedMap[m.uid] ? F.deleteDoc(F.doc(db, "muted", m.uid)) : F.setDoc(F.doc(db, "muted", m.uid), { name: m.name, at: Date.now() })).catch(fail);
-      });
-      li.appendChild(t); ul.appendChild(li);
-    });
-    ul.scrollTop = ul.scrollHeight;
-  }
-  $("msgForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var t = $("msgIn").value.trim(); if (!t || !msgRoom || !user) return;
-    if (Date.now() - lastMsg < 2500) { toast("Calma! Espere alguns segundos entre mensagens."); return; }
-    lastMsg = Date.now(); $("msgIn").value = "";
-    F.addDoc(F.collection(db, "spaces", msgRoom, "messages"), { uid: user.uid, name: (user.displayName || "Membro").slice(0, 40), owner: isOwner, text: t.slice(0, 500), at: Date.now() })
-      .catch(function () { toast("Não foi possível enviar. Você pode estar silenciado ou a sala está trancada."); });
-  });
-
   /* ---------- Tema ---------- */
   function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); }
   applyTheme(readLS(THEME_KEY, "dark"));
   $("theme").addEventListener("click", function () {
     var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     applyTheme(next); writeLS(THEME_KEY, next);
+  });
+
+  /* ---------- Repartições e favoritos ---------- */
+  function subscribeConfig() {
+    if (unsubCfg) { unsubCfg(); unsubCfg = null; }
+    unsubCfg = F.onSnapshot(F.doc(db, "config", "main"), function (sn) {
+      var a = sn.exists() && sn.data().sections;
+      sections = (Array.isArray(a) && a.length) ? a.map(function (x) { return { id: String(x.id), name: String(x.name), subs: Array.isArray(x.subs) ? x.subs.map(String) : [] }; }) : DEFAULT_SECTIONS.slice();
+      renderSection(); render();
+    }, function () {});
+  }
+  function subscribeFavs() {
+    if (unsubFav) { unsubFav(); unsubFav = null; }
+    favs = {}; if (!user || !user.emailVerified || role === "none") return;
+    unsubFav = F.onSnapshot(F.doc(db, "favorites", user.email.toLowerCase()), function (sn) {
+      favs = {}; ((sn.exists() && sn.data().ids) || []).forEach(function (i) { favs[i] = true; }); renderList();
+    }, function () {});
+  }
+  function toggleFav(id) {
+    if (!user || role === "none") { toast("Entre com uma conta aprovada para usar favoritos."); return; }
+    if (favs[id]) delete favs[id]; else favs[id] = true;
+    renderList();
+    F.setDoc(F.doc(db, "favorites", user.email.toLowerCase()), { ids: Object.keys(favs) }).catch(fail);
+  }
+  $("favBtn").addEventListener("click", function () { favOnly = !favOnly; $("favBtn").setAttribute("aria-pressed", String(favOnly)); render(); });
+  var sdlg = $("sdlg"), draft = [];
+  function drawSecs() {
+    var box = $("slist"); box.innerHTML = "";
+    draft.forEach(function (d, i) {
+      var r = document.createElement("div"); r.className = "two";
+      r.innerHTML = '<div class="field"><label>Nome da repartição</label><input type="text"></div><div class="field"><label>Divisões internas (separe por vírgula)</label><input type="text"></div>';
+      var ins = r.querySelectorAll("input"); ins[0].value = d.name; ins[1].value = d.subsTxt;
+      ins[0].addEventListener("input", function () { d.name = ins[0].value; });
+      ins[1].addEventListener("input", function () { d.subsTxt = ins[1].value; });
+      if (draft.length > 1) {
+        var x = document.createElement("button"); x.type = "button"; x.className = "btn danger"; x.textContent = "Remover";
+        x.addEventListener("click", function () { if (confirm("Remover esta repartição? Os links dela não são apagados, mas deixam de aparecer.")) { draft.splice(i, 1); drawSecs(); } });
+        r.appendChild(x);
+      }
+      box.appendChild(r);
+    });
+  }
+  function openSecDlg() {
+    if (!guard()) return;
+    draft = sections.map(function (x) { return { id: x.id, name: x.name, subsTxt: x.subs.join(", ") }; });
+    $("serr").textContent = ""; drawSecs(); sdlg.showModal();
+  }
+  $("sadd").addEventListener("click", function () { draft.push({ id: uid(), name: "", subsTxt: "" }); drawSecs(); });
+  $("sclose").addEventListener("click", function () { sdlg.close(); });
+  $("sform").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var out = draft.map(function (d) {
+      var seen = {};
+      return { id: d.id, name: d.name.trim(), subs: d.subsTxt.split(",").map(function (v) { return v.trim(); }).filter(function (v) { if (!v || seen[v]) return false; seen[v] = 1; return true; }) };
+    });
+    if (out.some(function (o) { return !o.name; })) { $("serr").textContent = "Dê um nome a cada repartição."; return; }
+    F.setDoc(F.doc(db, "config", "main"), { sections: out }).then(function () { sdlg.close(); toast("Repartições salvas"); }).catch(fail);
   });
 
   /* ---------- Login e controle de acesso ---------- */
@@ -1368,7 +1162,7 @@
     user = u;
     if (u) resetIdle(true); else clearTimeout(idleT);
     return resolveRole(u).then(function (r) { applyRole(r); return ensureRequest(u); })
-      .then(function () { subscribeEditors(); subscribeLinks(); subscribeSpaces(); paintConn(); render(); });
+      .then(function () { subscribeEditors(); subscribeLinks(); subscribeConfig(); subscribeFavs(); paintConn(); render(); });
   }
 
   $("gMode").addEventListener("click", function () { setMode(authMode === "login" ? "signup" : "login"); });
@@ -1437,7 +1231,7 @@
       em.textContent = (p.name ? p.name + " · " : "") + p.email;
       li.appendChild(em);
       if (p.status === "denied") { var t = document.createElement("span"); t.className = "tag"; t.textContent = "negado"; li.appendChild(t); }
-      [["Acesso total", "editor"], ["Colaborador", "contributor"], ["Só ver", "viewer"]].forEach(function (r) {
+      [["Acesso total", "editor"], ["Só ver", "viewer"]].forEach(function (r) {
         var b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = r[0];
         b.setAttribute("aria-label", r[0] + ": " + p.email);
         b.addEventListener("click", function () { grant(p.email, r[1]); });
@@ -1460,7 +1254,7 @@
     editorsList.forEach(function (p) {
       var li = document.createElement("li"), em = document.createElement("span"); em.textContent = p.email;
       var sel = document.createElement("select"); sel.setAttribute("aria-label", "Papel de " + p.email);
-      [["editor", "Acesso total"], ["contributor", "Colaborador"], ["viewer", "Só ver"]].forEach(function (r) {
+      [["editor", "Acesso total"], ["viewer", "Só ver"]].forEach(function (r) {
         var o = document.createElement("option"); o.value = r[0]; o.textContent = r[1]; sel.appendChild(o);
       });
       sel.value = p.role;
@@ -1523,8 +1317,8 @@
   $("replay").addEventListener("click", showIntro);
 
   var savedTeam = readLS(TEAM_KEY, "all");
-  teamFilter = (savedTeam === "blue" || savedTeam === "red") ? savedTeam : "all";
-  section = String(readLS(SECTION_KEY, "estudo") || "estudo");
+  teamFilter = savedTeam || "all";
+  section = readLS(SECTION_KEY, "estudo") || "estudo";
   paintConn();
   renderSection();
   render();
