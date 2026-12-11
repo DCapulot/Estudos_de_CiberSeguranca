@@ -526,7 +526,7 @@
   var LEGACY = { blue: ["Blue team"], red: ["Red team"], both: ["Blue team", "Red team"] };
   var DEFAULT_SECTIONS = [{ id: "estudo", name: "Cibersegurança", subs: ["Blue team", "Red team"] }, { id: "vaga", name: "Vagas", subs: [] }];
   var sections = DEFAULT_SECTIONS.slice(), favs = {}, favOnly = false, unsubCfg = null, unsubFav = null;
-  function LB() { return LB() || LABELS.estudo; }
+  function LB() { return LABELS[section] || LABELS.estudo; }
   function curSec() { return sections.filter(function (x) { return x.id === section; })[0] || sections[0]; }
   function subsOf() { return curSec().subs; }
   function modOf() { return section === "vaga" ? "vaga" : /blue/i.test(teamFilter) ? "blue" : /red/i.test(teamFilter) ? "red" : "all"; }
