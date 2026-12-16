@@ -116,6 +116,17 @@
   .cats button[aria-current="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .cats .n { color: var(--muted); font-variant-numeric: tabular-nums; }
   .cats button[aria-current="true"] .n { color: inherit; opacity: .75; }
+  /* sub-matérias: árvore plana com indentação por nível */
+  .cats li { padding-left: calc(var(--d, 0) * .9rem); }
+  .cats li[hidden] { display: none; }
+  .cats .crow { display: flex; align-items: center; gap: .1rem; }
+  .cats .crow .cb { flex: 1; min-width: 0; }
+  .cats .tg { width: 1.6rem; flex: none; justify-content: center; padding: .5rem 0; color: var(--muted); font-size: .8rem; }
+  .cats .tgs { width: 1.6rem; flex: none; }
+  .cats .tg .chev { display: inline-block; transition: transform .15s; }
+  .cats .tg[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .cats .tg .chev { transition: none; } }
+  .hint { color: var(--muted); font-size: .82rem; margin-top: .3rem; }
   .tools { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: .5rem; }
   .conn { color: var(--muted); font-size: .85rem; margin: .75rem 0 0; overflow-wrap: anywhere; }
 
@@ -237,8 +248,11 @@
     .layout { grid-template-columns: 1fr; gap: 1.5rem; }
     aside { position: static; }
     .cats { display: flex; overflow-x: auto; gap: .4rem; padding-bottom: .25rem; }
-    .cats li { flex: none; }
+    .cats li { flex: none; padding-left: 0; }
     .cats button { border: 1px solid var(--line); background: var(--surface); width: auto; }
+    .cats .crow .cb { flex: none; }
+    .cats .tgs { display: none; }
+    .cats .tg { padding: .5rem .45rem; width: auto; }
     .item { grid-template-columns: auto minmax(0, 1fr); }
     .ico { display: none; }
     .acts { grid-column: 2; }
@@ -488,6 +502,7 @@
   var SECTION_KEY = "links-de-estudo-secao";
   var RANK_KEY = "links-de-estudo-rank";
   var INTRO_KEY = "links-de-estudo-intro";
+  var CATS_OPEN_KEY = "links-de-estudo-cats-abertas";
   /* ====== CONFIGURAÇÃO: estes valores são preenchidos no deploy pelos Secrets do GitHub (veja o README).
      Para testar sem o deploy, troque cada valor pelo do seu projeto Firebase. ====== */
   var FIREBASE_CONFIG = {
@@ -812,32 +827,83 @@
   }
   function catsOf(l) {
     var seen = {};
-    return String(l.cat || "").split(",").map(function (x) { return x.trim(); }).filter(function (x) { var k = x.toLowerCase(); if (!x || seen[k]) return false; seen[k] = 1; return true; });
+    return String(l.cat || "").split(",").map(normPath).filter(function (x) { var k = x.toLowerCase(); if (!x || seen[k]) return false; seen[k] = 1; return true; });
   }
+  /* Sub-matérias: escreva "Pentest web > SQL Injection". Aceita vários níveis ("A > B > C"). */
+  var SEP = " > ";
+  function normPath(x) { return String(x).split(">").map(function (p) { return p.trim(); }).filter(Boolean).join(SEP); }
+  function pathParts(c) { return c.split(SEP); }
+  function prettyPath(c) { return c.split(SEP).join(" › "); }
+  function inCat(l, f) {
+    var cl = catsOf(l);
+    if (!cl.length) return f === "Sem matéria";
+    return cl.some(function (c) { return c === f || c.indexOf(f + SEP) === 0; });
+  }
+  var openCats = readLS(CATS_OPEN_KEY, {});
   function renderCats() {
     var ul = $("cats"); ul.innerHTML = "";
     var scoped = links.filter(function (l) { return inSec(l) && inTeam(l, effTeam()); });
-    var map = {};
-    scoped.forEach(function (l) { var cs = catsOf(l); if (!cs.length) cs = ["Sem matéria"]; cs.forEach(function (c) { map[c] = (map[c] || 0) + 1; }); });
-    var names = Object.keys(map).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); });
-    var all = [{ name: "", label: "Todas", n: scoped.length }].concat(names.map(function (c) { return { name: c, label: c, n: map[c] }; }));
+    var map = {};   // caminho -> nº de links (cada link conta uma vez por nó)
+    scoped.forEach(function (l) {
+      var cs = catsOf(l); if (!cs.length) cs = ["Sem matéria"];
+      var seen = {};
+      cs.forEach(function (c) {
+        var parts = pathParts(c);
+        for (var i = 1; i <= parts.length; i++) { var pth = parts.slice(0, i).join(SEP); if (!seen[pth]) { seen[pth] = 1; map[pth] = (map[pth] || 0) + 1; } }
+      });
+    });
     if (filterCat && !map[filterCat]) filterCat = "";
-    all.forEach(function (c) {
-      var li = document.createElement("li"), b = document.createElement("button");
-      b.type = "button"; b.setAttribute("aria-current", String(c.name === filterCat));
+    // ancestrais da matéria selecionada ficam abertos
+    if (filterCat) { var fp = pathParts(filterCat); for (var i = 1; i < fp.length; i++) openCats[fp.slice(0, i).join(SEP)] = true; }
+
+    var paths = Object.keys(map);
+    function kids(parent) {
+      var d = parent ? pathParts(parent).length + 1 : 1;
+      return paths.filter(function (p) { return pathParts(p).length === d && (!parent || p.indexOf(parent + SEP) === 0); })
+                  .sort(function (a, b) { return a.localeCompare(b, "pt-BR"); });
+    }
+    var rows = [{ path: "", label: "Todas", n: scoped.length, depth: 0, hasKids: false, hidden: false }];
+    (function walk(parent, depth, hidden) {
+      kids(parent).forEach(function (p) {
+        var k = kids(p), label = pathParts(p).pop();
+        rows.push({ path: p, label: label, n: map[p], depth: depth, hasKids: k.length > 0, hidden: hidden });
+        if (k.length) walk(p, depth + 1, hidden || !openCats[p]);
+      });
+    })("", 0, false);
+
+    rows.forEach(function (c) {
+      var li = document.createElement("li"), row = document.createElement("div"); row.className = "crow";
+      li.style.setProperty("--d", c.depth); if (c.hidden) li.hidden = true;
+      if (c.hasKids) {
+        var t = document.createElement("button"); t.type = "button"; t.className = "tg";
+        var open = !!openCats[c.path];
+        t.setAttribute("aria-expanded", String(open));
+        t.setAttribute("aria-label", (open ? "Recolher " : "Expandir ") + c.label);
+        t.innerHTML = '<span class="chev" aria-hidden="true">▸</span>';
+        t.addEventListener("click", function () { openCats[c.path] = !openCats[c.path]; writeLS(CATS_OPEN_KEY, openCats); renderCats(); });
+        row.appendChild(t);
+      } else if (c.path) {
+        var sp = document.createElement("span"); sp.className = "tgs"; row.appendChild(sp);
+      }
+      var b = document.createElement("button"); b.type = "button"; b.className = "cb";
+      b.setAttribute("aria-current", String(c.path === filterCat));
       var s1 = document.createElement("span"); s1.textContent = c.label;
       var s2 = document.createElement("span"); s2.className = "n"; s2.textContent = c.n;
       b.appendChild(s1); b.appendChild(s2);
-      b.addEventListener("click", function () { filterCat = c.name; render(); });
-      li.appendChild(b); ul.appendChild(li);
+      b.addEventListener("click", function () {
+        filterCat = c.path;
+        if (c.hasKids) { openCats[c.path] = true; writeLS(CATS_OPEN_KEY, openCats); }
+        render();
+      });
+      row.appendChild(b); li.appendChild(row); ul.appendChild(li);
     });
   }
   function visible() {
     var q = $("q").value.trim().toLowerCase(), st = $("statusFilter").value, ty = $("typeFilter").value;
     return links.filter(function (l) {
       if (!inSec(l) || !inTeam(l, effTeam())) return false;
-      var cl = catsOf(l), c = cl.length ? cl.join(" ") : "Sem matéria";
-      if (filterCat && (cl.length ? cl.indexOf(filterCat) < 0 : filterCat !== "Sem matéria")) return false;
+      var cl = catsOf(l), c = cl.length ? cl.join(" ").split(SEP).join(" ") : "Sem matéria";
+      if (filterCat && !inCat(l, filterCat)) return false;
       if (st && statusOf(l) !== st) return false;
       if (ty && l.type !== ty) return false;
       if (q && (l.title + " " + l.url + " " + l.note + " " + c + " " + l.type).toLowerCase().indexOf(q) === -1) return false;
@@ -976,7 +1042,7 @@
       var meta = document.createElement("div"); meta.className = "meta";
       meta.appendChild(chip(TEAMS[l.team], "t-" + l.team));
       if (l.type) meta.appendChild(chip(l.type));
-      (catsOf(l).length ? catsOf(l) : ["Sem matéria"]).forEach(function (c) { meta.appendChild(chip(c)); });
+      (catsOf(l).length ? catsOf(l) : ["Sem matéria"]).forEach(function (c) { meta.appendChild(chip(prettyPath(c))); });
       if (l.checklist.length) meta.appendChild(chip("Checklist " + l.checklist.filter(function (c) { return c.d; }).length + "/" + l.checklist.length));
       if (l.notes) meta.appendChild(chip("Notas"));
       var hs = document.createElement("span"); hs.textContent = host(l.url); meta.appendChild(hs);
@@ -1041,12 +1107,12 @@
   function fillCatList() {
     var t = $("fTeam").value, sec = targetSec(), seen = {}, box = $("catSug"); box.innerHTML = "";
     var pool = sec === "vaga" ? JOB_CATS.slice() : (sec === "estudo" ? (t === "both" ? CATS.both.concat(CATS.blue, CATS.red) : CATS[t].concat(CATS.both)) : []);
-    links.forEach(function (l) { if (l.section === sec || (l.also || []).indexOf(sec) >= 0) pool = pool.concat(catsOf(l)); });
+    links.forEach(function (l) { if (l.section === sec || (l.also || []).indexOf(sec) >= 0) catsOf(l).forEach(function (c) { var ps = pathParts(c); for (var i = 1; i <= ps.length; i++) pool.push(ps.slice(0, i).join(SEP)); }); });
     catsOf({ cat: $("fCat").value }).forEach(function (c) { seen[c.toLowerCase()] = 1; });
     var n = 0;
     pool.forEach(function (c) {
       var k = c.toLowerCase(); if (seen[k] || n >= 24) return; seen[k] = 1; n++;
-      var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.style.cursor = "pointer"; b.textContent = "+ " + c;
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.style.cursor = "pointer"; b.textContent = "+ " + prettyPath(c);
       b.addEventListener("click", function () { var cur = catsOf({ cat: $("fCat").value }); cur.push(c); $("fCat").value = cur.join(", "); fillCatList(); });
       box.appendChild(b);
     });
@@ -1101,8 +1167,8 @@
     editingId = l ? l.id : null;
     var job = (l ? l.section : section) === "vaga";
     $("dlgTitle").textContent = (l ? "Editar " : "Adicionar ") + (job ? "vaga" : "link");
-    $("lCat").textContent = job ? "Cargos ou áreas (separe por vírgula)" : "Matérias (separe por vírgula)";
-    $("fCat").placeholder = job ? "Ex.: Analista SOC, Pentester, Júnior" : "Ex.: Pentest web, SIEM, Forense";
+    $("lCat").textContent = job ? "Cargos ou áreas (separe por vírgula)" : "Matérias (separe por vírgula; use > para criar sub-matéria)";
+    $("fCat").placeholder = job ? "Ex.: Analista SOC, Pentester, Júnior" : "Ex.: Pentest web > SQL Injection, SIEM > Wazuh";
     $("fTitle").placeholder = job ? "Ex.: Analista SOC N1 na Empresa X" : "Ex.: Active Directory na prática";
     $("fNote").placeholder = job ? "Salário, local, prazo de inscrição..." : "O que você quer aprender com esse link?";
     $("fUrl").value = l ? l.url : "";
