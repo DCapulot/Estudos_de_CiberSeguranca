@@ -98,6 +98,9 @@
   .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 2.5rem; margin-top: 2rem; }
   aside { position: sticky; top: 1.5rem; align-self: start; }
   aside h2 { font-size: .95rem; font-weight: 600; color: var(--muted); margin-bottom: .6rem; }
+  .chead { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .6rem; flex-wrap: wrap; }
+  .chead h2 { margin: 0; }
+  .btn.sm { padding: .3rem .65rem; font-size: .8rem; }
 
   .prog { display: grid; gap: .85rem; margin-bottom: 2rem; }
   .prog .row { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 500; }
@@ -127,6 +130,10 @@
   .cats .tg[aria-expanded="true"] .chev { transform: rotate(90deg); }
   @media (prefers-reduced-motion: reduce) { .cats .tg .chev { transition: none; } }
   .hint { color: var(--muted); font-size: .82rem; margin-top: .3rem; }
+  .cats .ad, .cats .dl { width: 1.6rem; flex: none; justify-content: center; padding: .5rem 0; color: var(--muted); opacity: 0; }
+  .cats .crow:hover .ad, .cats .crow:focus-within .ad, .cats .crow:hover .dl, .cats .crow:focus-within .dl { opacity: 1; }
+  .cats .ad:hover, .cats .dl:hover { color: var(--text, inherit); }
+  @media (hover: none) { .cats .ad, .cats .dl { opacity: 1; } }
   .tools { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: .5rem; }
   .conn { color: var(--muted); font-size: .85rem; margin: .75rem 0 0; overflow-wrap: anywhere; }
 
@@ -251,7 +258,7 @@
     .cats li { flex: none; padding-left: 0; }
     .cats button { border: 1px solid var(--line); background: var(--surface); width: auto; }
     .cats .crow .cb { flex: none; }
-    .cats .tgs { display: none; }
+    .cats .tgs, .cats .ad, .cats .dl { display: none; }
     .cats .tg { padding: .5rem .45rem; width: auto; }
     .item { grid-template-columns: auto minmax(0, 1fr); }
     .ico { display: none; }
@@ -281,7 +288,7 @@
   .acc-list .tag { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .5rem; }
   .gate .field { text-align: left; margin-bottom: .75rem; }
   .gate .err { min-height: 1.2rem; margin-bottom: .25rem; }
-  [data-kind="chat"] .filters, [data-kind="chat"] #count, [data-kind="chat"] #list, [data-kind="chat"] .prog, [data-kind="chat"] #cats, [data-kind="chat"] #catTitle { display: none; }
+  [data-kind="chat"] .filters, [data-kind="chat"] #count, [data-kind="chat"] #list, [data-kind="chat"] .prog, [data-kind="chat"] #cats, [data-kind="chat"] #catTitle, [data-kind="chat"] #catHead { display: none; }
   html:not([data-kind="chat"]) #chat { display: none; }
   [data-custom="1"] .teams, [data-custom="1"] .rank, [data-custom="1"] .rank-sub, [data-custom="1"] .rank-bar { display: none; }
   #msgs { list-style: none; margin: 0 0 1rem; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-height: 60vh; overflow-y: auto; }
@@ -337,7 +344,10 @@
         <div><div class="row"><span id="pbL">Blue team</span><span id="pbT"></span></div><div class="bar-bg"><div class="bar-fg b" id="pbB"></div></div></div>
         <div id="prW"><div class="row"><span>Red team</span><span id="prT"></span></div><div class="bar-bg"><div class="bar-fg r" id="prB"></div></div></div>
       </div>
-      <h2 id="catTitle">Matérias</h2>
+      <div class="chead" id="catHead">
+        <h2 id="catTitle">Matérias</h2>
+        <button class="btn sm" id="subAdd" type="button" hidden>+ Sub-repartição</button>
+      </div>
       <ul class="cats" id="cats"></ul>
       <div class="tools">
         <button class="btn" id="export" type="button">Exportar</button>
@@ -826,7 +836,7 @@
     });
   }
   function catsOf(l) {
-    var seen = {};
+    var seen = Object.create(null);
     return String(l.cat || "").split(",").map(normPath).filter(function (x) { var k = x.toLowerCase(); if (!x || seen[k]) return false; seen[k] = 1; return true; });
   }
   /* Sub-matérias: escreva "Pentest web > SQL Injection". Aceita vários níveis ("A > B > C"). */
@@ -840,19 +850,61 @@
     return cl.some(function (c) { return c === f || c.indexOf(f + SEP) === 0; });
   }
   var openCats = readLS(CATS_OPEN_KEY, {});
+  /* Sub-repartições criadas pelo botão (podem estar vazias). Ficam em settings/types, chave "subs_<repartição>". */
+  var MAX_DEPTH = 4;
+  function subsKey(sec) { return "subs_" + sec; }
+  function subsOf(sec) { return (typeExtras[subsKey(sec)] || []).map(normPath).filter(Boolean); }
+  function withPrefixes(paths) {
+    var out = [];
+    paths.forEach(function (c) { var ps = pathParts(c); for (var i = 1; i <= ps.length; i++) out.push(ps.slice(0, i).join(SEP)); });
+    return out;
+  }
+  function canSubs() {
+    if (canDelete) return true;
+    toast(user ? "Só o dono e quem tem acesso total podem criar sub-repartições." : "Clique em Entrar para editar.");
+    return false;
+  }
+  function addSub(parent) {
+    if (!canSubs()) return;
+    var sec = section;
+    if (parent && pathParts(parent).length >= MAX_DEPTH) { toast("Limite de " + MAX_DEPTH + " níveis de sub-repartições."); return; }
+    var where = parent ? "dentro de «" + prettyPath(parent) + "»" : "nesta repartição";
+    var raw = prompt("Nome da nova sub-repartição " + where + ":");
+    var n = normPath(String(raw || "").replace(/,/g, " ").slice(0, 60));
+    if (!n) return;
+    var path = parent ? parent + SEP + n : n;
+    if (pathParts(path).length > MAX_DEPTH) { toast("Limite de " + MAX_DEPTH + " níveis de sub-repartições."); return; }
+    function go() {
+      var ps = pathParts(path); for (var i = 1; i < ps.length; i++) openCats[ps.slice(0, i).join(SEP)] = true;
+      writeLS(CATS_OPEN_KEY, openCats); filterCat = path; render();
+    }
+    var exists = subsOf(sec).concat(links.filter(inSec).reduce(function (a, l) { return a.concat(catsOf(l)); }, []));
+    if (withPrefixes(exists).some(function (x) { return x.toLowerCase() === path.toLowerCase(); })) { go(); return; }
+    saveExtras(subsKey(sec), subsOf(sec).concat(path)).then(function (ok) { if (ok) go(); });
+  }
+  function delSub(path) {
+    if (!canSubs()) return;
+    if (!confirm("Remover a sub-repartição vazia «" + prettyPath(path) + "»?")) return;
+    var sec = section;
+    saveExtras(subsKey(sec), subsOf(sec).filter(function (x) { return x !== path; })).then(function (ok) { if (ok) { if (filterCat === path) filterCat = ""; render(); } });
+  }
+  $("subAdd").addEventListener("click", function () { addSub(filterCat && filterCat !== "Sem matéria" ? filterCat : ""); });
   function renderCats() {
     var ul = $("cats"); ul.innerHTML = "";
     var scoped = links.filter(function (l) { return inSec(l) && inTeam(l, effTeam()); });
-    var map = {};   // caminho -> nº de links (cada link conta uma vez por nó)
+    var map = Object.create(null);   // caminho -> nº de links (cada link conta uma vez por nó)
+    var stored = Object.create(null); subsOf(section).forEach(function (p) { stored[p] = true; });
     scoped.forEach(function (l) {
       var cs = catsOf(l); if (!cs.length) cs = ["Sem matéria"];
-      var seen = {};
+      var seen = Object.create(null);
       cs.forEach(function (c) {
         var parts = pathParts(c);
         for (var i = 1; i <= parts.length; i++) { var pth = parts.slice(0, i).join(SEP); if (!seen[pth]) { seen[pth] = 1; map[pth] = (map[pth] || 0) + 1; } }
       });
     });
-    if (filterCat && !map[filterCat]) filterCat = "";
+    withPrefixes(subsOf(section)).forEach(function (p) { if (!(p in map)) map[p] = 0; });
+    $("subAdd").hidden = !canDelete;
+    if (filterCat && !(filterCat in map)) filterCat = "";
     // ancestrais da matéria selecionada ficam abertos
     if (filterCat) { var fp = pathParts(filterCat); for (var i = 1; i < fp.length; i++) openCats[fp.slice(0, i).join(SEP)] = true; }
 
@@ -866,7 +918,7 @@
     (function walk(parent, depth, hidden) {
       kids(parent).forEach(function (p) {
         var k = kids(p), label = pathParts(p).pop();
-        rows.push({ path: p, label: label, n: map[p], depth: depth, hasKids: k.length > 0, hidden: hidden });
+        rows.push({ path: p, label: label, n: map[p], depth: depth, hasKids: k.length > 0, hidden: hidden, canDel: !!stored[p] && map[p] === 0 && !k.length });
         if (k.length) walk(p, depth + 1, hidden || !openCats[p]);
       });
     })("", 0, false);
@@ -895,7 +947,20 @@
         if (c.hasKids) { openCats[c.path] = true; writeLS(CATS_OPEN_KEY, openCats); }
         render();
       });
-      row.appendChild(b); li.appendChild(row); ul.appendChild(li);
+      row.appendChild(b);
+      if (canDelete && c.path && c.path !== "Sem matéria") {
+        var ad = document.createElement("button"); ad.type = "button"; ad.className = "ad";
+        ad.textContent = "+"; ad.title = "Nova sub-repartição dentro de " + c.label; ad.setAttribute("aria-label", ad.title);
+        ad.addEventListener("click", function () { addSub(c.path); });
+        row.appendChild(ad);
+        if (c.canDel) {
+          var dl = document.createElement("button"); dl.type = "button"; dl.className = "dl";
+          dl.textContent = "×"; dl.title = "Remover sub-repartição vazia"; dl.setAttribute("aria-label", dl.title + " " + c.label);
+          dl.addEventListener("click", function () { delSub(c.path); });
+          row.appendChild(dl);
+        }
+      }
+      li.appendChild(row); ul.appendChild(li);
     });
   }
   function visible() {
@@ -1109,6 +1174,7 @@
     var pool = sec === "vaga" ? JOB_CATS.slice() : (sec === "estudo" ? (t === "both" ? CATS.both.concat(CATS.blue, CATS.red) : CATS[t].concat(CATS.both)) : []);
     links.forEach(function (l) { if (l.section === sec || (l.also || []).indexOf(sec) >= 0) catsOf(l).forEach(function (c) { var ps = pathParts(c); for (var i = 1; i <= ps.length; i++) pool.push(ps.slice(0, i).join(SEP)); }); });
     catsOf({ cat: $("fCat").value }).forEach(function (c) { seen[c.toLowerCase()] = 1; });
+    pool = pool.concat(withPrefixes(subsOf(sec)));
     var n = 0;
     pool.forEach(function (c) {
       var k = c.toLowerCase(); if (seen[k] || n >= 24) return; seen[k] = 1; n++;
@@ -1147,7 +1213,7 @@
   function tyBtns() { var ex = typeExtras[targetSec()] || []; $("tyAdd").hidden = !isOwner; $("tyDel").hidden = !(isOwner && ex.indexOf($("fType").value) >= 0); }
   function saveExtras(sec, arr) {
     var o = {}; o[sec] = arr;
-    return F.setDoc(F.doc(db, "settings", "types"), o, { merge: true }).then(function () { typeExtras[sec] = arr; return true; }, function () { toast("Não foi possível salvar o tipo."); return false; });
+    return F.setDoc(F.doc(db, "settings", "types"), o, { merge: true }).then(function () { typeExtras[sec] = arr; return true; }, function () { toast("Não foi possível salvar. Verifique sua conexão e permissão."); return false; });
   }
   $("fSpace").addEventListener("change", function () { fillAlso(); dlgType($("fType").value); fillCatList(); });
   $("fType").addEventListener("change", tyBtns);
@@ -1167,7 +1233,7 @@
     editingId = l ? l.id : null;
     var job = (l ? l.section : section) === "vaga";
     $("dlgTitle").textContent = (l ? "Editar " : "Adicionar ") + (job ? "vaga" : "link");
-    $("lCat").textContent = job ? "Cargos ou áreas (separe por vírgula)" : "Matérias (separe por vírgula; use > para criar sub-matéria)";
+    $("lCat").textContent = job ? "Cargos ou áreas (separe por vírgula)" : "Matérias (separe por vírgula; use > para sub-repartição)";
     $("fCat").placeholder = job ? "Ex.: Analista SOC, Pentester, Júnior" : "Ex.: Pentest web > SQL Injection, SIEM > Wazuh";
     $("fTitle").placeholder = job ? "Ex.: Analista SOC N1 na Empresa X" : "Ex.: Active Directory na prática";
     $("fNote").placeholder = job ? "Salário, local, prazo de inscrição..." : "O que você quer aprender com esse link?";
