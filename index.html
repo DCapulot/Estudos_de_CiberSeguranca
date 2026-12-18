@@ -284,6 +284,70 @@
   .gate .err { min-height: 1.2rem; margin-bottom: .25rem; }
   [data-kind="chat"] .filters, [data-kind="chat"] #count, [data-kind="chat"] #list, [data-kind="chat"] .prog, [data-kind="chat"] #cats, [data-kind="chat"] #catTitle { display: none; }
   html:not([data-kind="chat"]) #chat { display: none; }
+  [data-kind="fac"] .filters, [data-kind="fac"] #count, [data-kind="fac"] #list, [data-kind="fac"] .prog, [data-kind="fac"] #cats, [data-kind="fac"] #catTitle, [data-kind="fac"] .banner { display: none; }
+  [data-kind="fac"] .layout { grid-template-columns: 1fr; gap: 1rem; }
+  [data-kind="fac"] aside { position: static; }
+  html:not([data-kind="fac"]) #fac { display: none; }
+  /* ---- Faculdade ---- */
+  .fac-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+  #facCrumb { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+  .fcrumb { border: 0; background: transparent; padding: .25rem .4rem; border-radius: 6px; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .fcrumb[aria-current="page"] { color: var(--ink); text-decoration: none; cursor: default; }
+  .fsep { color: var(--muted); }
+  .fac-tools { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .fac-tools input[type="search"] { min-width: 14rem; }
+  #facInfo { color: var(--muted); font-size: .85rem; margin: 0 0 1rem; }
+  #facInfo.warn { color: var(--danger); }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .9rem; }
+  .fcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+  .fcard:hover { border-color: var(--accent); }
+  .fcard .fmain { flex: 1; text-align: left; border: 0; background: transparent; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .25rem; }
+  .fcard .ft { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
+  .fcard .fs { color: var(--muted); font-size: .88rem; }
+  .facts { display: flex; gap: .3rem; padding: 0 1.1rem .8rem; flex-wrap: wrap; }
+  .facts button, .faula .fedit button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .2rem .55rem; font-size: .8rem; }
+  .facts button:hover, .faula .fedit button:hover:not(:disabled) { border-color: var(--accent); }
+  .faula .fedit button:disabled { opacity: .35; cursor: default; }
+  .funit { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 1rem; overflow: hidden; }
+  .fuhead { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .7rem 1rem; background: var(--surface); background: color-mix(in srgb, var(--line) 40%, var(--surface)); }
+  .fuhead h3 { font-size: 1.05rem; margin: 0; flex: 1; min-width: 8rem; overflow-wrap: anywhere; }
+  .fuhead .gn { color: var(--muted); font-size: .9rem; }
+  .fuhead .ftog { border: 0; background: transparent; padding: .15rem .4rem; border-radius: 6px; font-size: .85rem; }
+  .fuhead .ftog span { display: inline-block; transition: transform .15s; }
+  .fuhead .ftog[aria-expanded="false"] span { transform: rotate(-90deg); }
+  .fuhead .facts { padding: 0; }
+  .faula { padding: .9rem 1.1rem; border-top: 1px solid var(--line); }
+  .faula h4 { font-size: 1rem; margin: 0 0 .2rem; overflow-wrap: anywhere; }
+  .faula .fdesc { color: var(--muted); font-size: .9rem; margin: 0 0 .5rem; white-space: pre-wrap; }
+  .fpath { border: 0; background: transparent; padding: 0; color: var(--accent); font-size: .8rem; text-decoration: underline; text-underline-offset: 2px; margin-bottom: .2rem; text-align: left; }
+  .ffiles { list-style: none; padding: 0; margin: .4rem 0 0; display: flex; flex-direction: column; gap: .35rem; }
+  .ffiles li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
+  .ffiles .fn { flex: 1; min-width: 8rem; overflow-wrap: anywhere; }
+  .ffiles .fz { color: var(--muted); font-size: .8rem; }
+  .ffiles .fb { display: flex; gap: .3rem; }
+  .ffiles .fb button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .25rem .65rem; font-size: .85rem; }
+  .ffiles .fb button:first-child:not(:only-child), .ffiles .fb button.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .ffiles .fb button:disabled { opacity: .6; cursor: progress; }
+  .ffiles .fnone { color: var(--muted); border-style: dashed; }
+  .faula .fedit { display: flex; gap: .3rem; margin-top: .6rem; flex-wrap: wrap; }
+  #facDlg { width: min(560px, calc(100vw - 2rem)); }
+  #facDlg input[list], #facDlg input[type="text"] { width: 100%; }
+  #fcFiles { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-direction: column; gap: .3rem; }
+  #fcFiles li { display: flex; gap: .5rem; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 8px; padding: .3rem .6rem; font-size: .88rem; }
+  #fcFiles li span:first-child { overflow-wrap: anywhere; }
+  #fcFiles button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .15rem .5rem; font-size: .8rem; }
+  #fcProg { color: var(--muted); font-size: .88rem; min-height: 1.2em; }
+  #facView { width: min(1000px, calc(100vw - 1rem)); height: calc(100vh - 1rem); max-height: none; padding: .75rem; }
+  #facView[open] { display: flex; flex-direction: column; gap: .6rem; }
+  .fv-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  .fv-head strong { overflow-wrap: anywhere; flex: 1; min-width: 8rem; }
+  .fv-head .fb { display: flex; gap: .3rem; flex-wrap: wrap; }
+  .fv-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: auto; background: var(--bg); border-radius: 8px; }
+  .fv-body iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+  .fv-body img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .fv-body video { max-width: 100%; max-height: 100%; }
+  .fv-body .fv-none { padding: 2rem; text-align: center; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .fuhead .ftog span { transition: none; } }
   [data-custom="1"] .teams, [data-custom="1"] .rank, [data-custom="1"] .rank-sub, [data-custom="1"] .rank-bar { display: none; }
   #msgs { list-style: none; margin: 0 0 1rem; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-height: 60vh; overflow-y: auto; }
   #msgs:empty { display: none; }
@@ -371,6 +435,17 @@
       <div id="chat"><ul id="msgs" aria-live="polite"></ul>
         <form id="msgForm" novalidate><input id="msgIn" type="text" maxlength="500" placeholder="Escreva uma mensagem" autocomplete="off" aria-label="Mensagem"><button class="btn primary" type="submit">Enviar</button></form>
         <p class="conn" id="chatNote"></p></div>
+      <div id="fac">
+        <div class="fac-top">
+          <nav id="facCrumb" aria-label="Navegação do material"></nav>
+          <div class="fac-tools">
+            <input id="facQ" type="search" placeholder="Buscar aula ou arquivo" aria-label="Buscar no material da faculdade" autocomplete="off">
+            <button class="btn primary" id="facAdd" type="button" hidden>+ Nova aula</button>
+          </div>
+        </div>
+        <p id="facInfo"></p>
+        <div id="facBody"></div>
+      </div>
     </main>
   </div>
 </div>
@@ -428,6 +503,42 @@
       <button class="btn primary" type="submit" id="save">Salvar link</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="facDlg">
+  <form id="facForm" method="dialog" novalidate>
+    <h2 id="facDlgTitle">Nova aula</h2>
+    <div class="two">
+      <div class="field"><label for="fcPer">Período</label><input id="fcPer" type="text" list="dlPer" maxlength="60" placeholder="Ex.: 3º Período" autocomplete="off"><datalist id="dlPer"></datalist></div>
+      <div class="field"><label for="fcMat">Matéria</label><input id="fcMat" type="text" list="dlMat" maxlength="80" placeholder="Ex.: Redes de Computadores" autocomplete="off"><datalist id="dlMat"></datalist></div>
+    </div>
+    <div class="field"><label for="fcUni">Unidade</label><input id="fcUni" type="text" list="dlUni" maxlength="80" placeholder="Ex.: Unidade 1 – Fundamentos" autocomplete="off"><datalist id="dlUni"></datalist></div>
+    <div class="field"><label for="fcTit">Nome da aula</label><input id="fcTit" type="text" maxlength="120" placeholder="Ex.: Aula 01 – Modelo OSI" autocomplete="off"></div>
+    <div class="field"><label for="fcDes">Descrição (opcional)</label><textarea id="fcDes" rows="2" maxlength="600"></textarea></div>
+    <div class="field">
+      <label for="fcFil">Arquivos (PDF, slides, imagens, etc. — até 25 MB cada)</label>
+      <input id="fcFil" type="file" multiple>
+      <ul id="fcFiles"></ul>
+    </div>
+    <div class="err" id="fcErr" role="alert"></div>
+    <div id="fcProg" aria-live="polite"></div>
+    <div class="row-btns">
+      <button class="btn" type="button" id="fcCancel">Cancelar</button>
+      <button class="btn primary" type="submit" id="fcSave">Salvar aula</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="facView" aria-label="Visualizador de arquivo">
+  <div class="fv-head">
+    <strong id="fvName"></strong>
+    <div class="fb">
+      <button class="btn primary" type="button" id="fvDl">Baixar</button>
+      <button class="btn" type="button" id="fvTab">Abrir em nova aba</button>
+      <button class="btn" type="button" id="fvClose">Fechar</button>
+    </div>
+  </div>
+  <div class="fv-body" id="fvBody"></div>
 </dialog>
 
 <dialog id="spDlg">
@@ -797,7 +908,7 @@
   function renderTeams() {
     document.documentElement.setAttribute("data-module", section === "vaga" ? "vaga" : (isCustom() ? "all" : teamFilter));
     document.documentElement.setAttribute("data-custom", isCustom() ? "1" : "");
-    document.documentElement.setAttribute("data-kind", isChat() ? "chat" : "links");
+    document.documentElement.setAttribute("data-kind", isChat() ? "chat" : (section === "fac" ? "fac" : "links"));
     var cs0 = isCustom() ? curTab() : null, rt = document.documentElement;
     if (cs0 && cs0.color) { rt.style.setProperty("--accent", cs0.color); rt.style.setProperty("--accent-ink", inkFor(cs0.color)); }
     else { rt.style.removeProperty("--accent"); rt.style.removeProperty("--accent-ink"); }
@@ -1163,7 +1274,7 @@
       focusAdd = null;
     }
   }
-  function render() { renderTeams(); renderBanner(); renderProgress(); renderCats(); renderList(); }
+  function render() { renderTeams(); renderBanner(); renderProgress(); renderCats(); renderList(); renderFac(); }
 
   function addStarter() {
     var now = Date.now();
@@ -1284,7 +1395,7 @@
     paintTabs(); paintBar(); syncChat();
     var job = section === "vaga", L = LABELS[section] || LABELS.estudo;
     document.querySelectorAll(".sections button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.sec === section)); });
-    $("sub").textContent = section === "fav" ? "Seus links favoritos, de todas as repartições." : job ? "Sites e anúncios de vagas em segurança, para Blue e Red team." : (isCustom() ? "Repartição: " + ((curTab() || {}).name || "") : "Seus links de Blue team e Red team, num só lugar.");
+    $("sub").textContent = section === "fac" ? "Material da faculdade por período, matéria e unidade. Visível só para membros." : section === "fav" ? "Seus links favoritos, de todas as repartições." : job ? "Sites e anúncios de vagas em segurança, para Blue e Red team." : (isCustom() ? "Repartição: " + ((curTab() || {}).name || "") : "Seus links de Blue team e Red team, num só lugar.");
     $("add").hidden = section === "fav";
     $("catTitle").textContent = job ? "Cargos e áreas" : "Matérias";
     $("add").textContent = job ? "Adicionar vaga" : "Adicionar link";
@@ -1292,7 +1403,7 @@
     fillTypes($("typeFilter"), true);
     $("statusFilter").innerHTML = '<option value="">Todos os status</option><option value="todo">' + L.todo + '</option><option value="doing">' + L.doing + '</option><option value="done">' + L.done + '</option>';
   }
-  function goSection(id) { section = id; filterCat = ""; $("q").value = ""; writeLS(SECTION_KEY, section); renderSection(); render(); }
+  function goSection(id) { if (id === "fac") subscribeMaterials(); section = id; filterCat = ""; $("q").value = ""; writeLS(SECTION_KEY, section); renderSection(); render(); }
 
   /* ---------- Exportar / importar ---------- */
   $("export").addEventListener("click", function () {
@@ -1323,12 +1434,12 @@
   var spaces = [], mutedMap = {}, unsubSp = null, unsubMu = null, unsubMsg = null, msgRoom = null, msgs = [], lastMsg = 0;
   function curSpace() { return spaces.filter(function (x) { return x.id === section; })[0] || null; }
   function isCustom() { return section !== "estudo" && section !== "vaga"; }
-  function isSpace() { return isCustom() && section !== "fav"; }
-  var BUILTIN = { estudo: { name: "Estudos", icon: "", order: -30 }, vaga: { name: "Vagas", icon: "", order: -20 }, fav: { name: "Favoritos", icon: "⭐", order: -10 } }, ov = {};
+  function isSpace() { return isCustom() && section !== "fav" && section !== "fac"; }
+  var BUILTIN = { estudo: { name: "Estudos", icon: "", order: -30 }, vaga: { name: "Vagas", icon: "", order: -20 }, fav: { name: "Favoritos", icon: "⭐", order: -10 }, fac: { name: "Faculdade", icon: "🎓", order: -5 } }, ov = {};
   function isBuiltin(id) { return Object.prototype.hasOwnProperty.call(BUILTIN, id); }
   function builtinTab(id) {
     var b = BUILTIN[id], o = ov[id] || {};
-    return { id: id, builtin: true, kind: "links", name: o.name || b.name, icon: typeof o.icon === "string" ? o.icon : b.icon, color: o.color || "", order: typeof o.order === "number" ? o.order : b.order };
+    return { id: id, builtin: true, kind: id === "fac" ? "fac" : "links", name: o.name || b.name, icon: typeof o.icon === "string" ? o.icon : b.icon, color: o.color || "", order: typeof o.order === "number" ? o.order : b.order };
   }
   function allTabs() { return Object.keys(BUILTIN).map(builtinTab).concat(spaces).sort(function (a, b) { return a.order - b.order; }); }
   function curTab() { return allTabs().filter(function (x) { return x.id === section; })[0] || null; }
@@ -1550,7 +1661,7 @@
     user = u;
     if (u) resetIdle(true); else clearTimeout(idleT);
     return resolveRole(u).then(function (r) { applyRole(r); return ensureRequest(u); })
-      .then(function () { subscribeEditors(); subscribeLinks(); subscribeSpaces(); subscribeFavs(); paintConn(); render(); });
+      .then(function () { subscribeEditors(); subscribeLinks(); subscribeSpaces(); subscribeFavs(); resetMaterials(); if (section === "fac") subscribeMaterials(); paintConn(); render(); });
   }
 
   $("gMode").addEventListener("click", function () { setMode(authMode === "login" ? "signup" : "login"); });
@@ -1680,6 +1791,355 @@
         B.onAuthStateChanged(auth, function (u) { afterUser(u); });
       });
     }).catch(function () { $("conn").textContent = "Sem conexão com o Firebase."; toast("Não foi possível carregar o Firebase. Verifique a conexão."); });
+  }
+
+
+  /* ---------- Faculdade: período > matéria > unidade > aula > arquivos ----------
+     Arquivos ficam no Firestore em pedaços (materials/<aula>/chunks/*), lidos só por membros
+     logados. Não existe URL pública: o navegador monta o arquivo na hora (visualizar/baixar). */
+  var FAC_CHUNK = 800000, FAC_MAX = 25 * 1024 * 1024, FAC_FILES = 10, FAC_QUOTA = 1024 * 1024 * 1024;
+  var mats = [], unsubMat = null, facLoaded = false, facDenied = false;
+  var facSel = { p: "", m: "" }, facClosed = readLS("links-de-estudo-fac-fechadas", {}), facForm = null, facBusy = false;
+  var facBlobs = {}, facBlobOrder = [], facCur = null, facViewUrl = null, facHold = 0;
+  var collator = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" });
+  function cmpN(a, b) { return collator.compare(a, b); }
+  function fx(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null && txt !== "") e.textContent = txt; return e; }
+  function fxBtn(txt, fn, cls) { var b = fx("button", cls || "", txt); b.type = "button"; b.addEventListener("click", fn); return b; }
+  function facClean(v, max) { return String(v || "").replace(/\s+/g, " ").trim().slice(0, max || 80); }
+  function chunkId(fid, i) { return fid + "_" + ("000" + i).slice(-3); }
+  function cleanMat(id, d) {
+    var files = (Array.isArray(d.files) ? d.files : []).filter(function (f) { return f && typeof f.id === "string"; })
+      .map(function (f) { return { id: f.id, name: String(f.name || "arquivo"), size: Number(f.size) || 0, type: String(f.type || ""), n: Math.max(1, Number(f.n) || 1) }; });
+    return { id: id, periodo: String(d.periodo || ""), materia: String(d.materia || ""), unidade: String(d.unidade || ""), title: String(d.title || ""),
+             desc: String(d.desc || ""), ord: typeof d.ord === "number" ? d.ord : null, added: Number(d.added) || 0, files: files };
+  }
+  function subscribeMaterials() {
+    if (unsubMat || !db || !user || !user.emailVerified || role === "none") return;
+    unsubMat = F.onSnapshot(F.collection(db, "materials"), function (snap) {
+      mats = snap.docs.map(function (d) { return cleanMat(d.id, d.data()); });
+      facLoaded = true; facDenied = false; renderFac();
+    }, function (err) {
+      mats = []; facLoaded = true; facDenied = !!(err && err.code === "permission-denied");
+      if (!facDenied) toast("Não foi possível carregar o material da faculdade.");
+      renderFac();
+    });
+  }
+  function resetMaterials() { if (unsubMat) { unsubMat(); unsubMat = null; } mats = []; facLoaded = false; facDenied = false; }
+
+  function facUniq(list) { var seen = Object.create(null), out = []; list.forEach(function (x) { if (x && !seen[x]) { seen[x] = 1; out.push(x); } }); return out.sort(cmpN); }
+  function aulasOf(p, m, u) { return mats.filter(function (a) { return (p == null || a.periodo === p) && (m == null || a.materia === m) && (u == null || a.unidade === u); }); }
+  function ordKey(a) { return typeof a.ord === "number" ? a.ord : 1e9; }
+  function byOrd(a, b) { return (ordKey(a) - ordKey(b)) || (a.added - b.added); }
+  function plural(n, s, p) { return n + " " + (n === 1 ? s : p); }
+  function fmtSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+  var MIMES = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", wav: "audio/wav", txt: "text/plain", md: "text/plain", csv: "text/plain", log: "text/plain", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", zip: "application/zip" };
+  function extOf(n) { var m = /\.([a-z0-9]+)$/i.exec(n || ""); return m ? m[1].toLowerCase() : ""; }
+  function mimeOf(n) { return MIMES[extOf(n)] || "application/octet-stream"; }
+  function fileKind(f) {
+    var e = extOf(f.name), t = (f.type || "").toLowerCase();
+    if (e === "pdf" || t === "application/pdf") return "pdf";
+    if (/^(png|jpe?g|gif|webp)$/.test(e) || /^image\/(png|jpeg|gif|webp)$/.test(t)) return "img";
+    if (/^(mp4|webm)$/.test(e) || /^video\/(mp4|webm)$/.test(t)) return "video";
+    if (/^(mp3|wav)$/.test(e) || /^audio\/(mpeg|wav)$/.test(t)) return "audio";
+    if (/^(txt|md|csv|log)$/.test(e) || t === "text/plain") return "txt";
+    return "other";
+  }
+  function fileIcon(f) {
+    var k = fileKind(f), e = extOf(f.name);
+    return k === "pdf" ? "📄" : k === "img" ? "🖼️" : k === "video" ? "🎞️" : k === "audio" ? "🎧" : k === "txt" ? "📃" : /^pptx?$/.test(e) ? "📊" : /^docx?$/.test(e) ? "📝" : /^xlsx?$/.test(e) ? "📈" : e === "zip" ? "🗜️" : "📎";
+  }
+
+  function emptyMsg(body, h, p, btn) {
+    var d = fx("div", "empty"); d.appendChild(fx("h2", "", h)); if (p) d.appendChild(fx("p", "", p));
+    if (btn) d.appendChild(btn); body.appendChild(d);
+  }
+  function paintCrumb() {
+    var nav = $("facCrumb"); nav.innerHTML = "";
+    var trail = [["Faculdade", function () { facSel.p = ""; facSel.m = ""; $("facQ").value = ""; renderFac(); }]];
+    if (facSel.p) trail.push([facSel.p, function () { facSel.m = ""; $("facQ").value = ""; renderFac(); }]);
+    if (facSel.m) trail.push([facSel.m, null]);
+    trail.forEach(function (t, i) {
+      if (i) nav.appendChild(fx("span", "fsep", "›"));
+      var last = i === trail.length - 1 && !$("facQ").value.trim(), b = fx("button", "fcrumb", t[0]); b.type = "button";
+      if (last) b.setAttribute("aria-current", "page"); else b.addEventListener("click", t[1]);
+      nav.appendChild(b);
+    });
+  }
+  function renderFac() {
+    if (section !== "fac") return;
+    var body = $("facBody"), info = $("facInfo"); body.innerHTML = ""; info.textContent = ""; info.className = "";
+    $("facAdd").hidden = !canDelete;
+    if (!user || role === "none") { paintCrumb(); emptyMsg(body, "Conteúdo privado", "Entre com uma conta aprovada para ver o material da faculdade."); return; }
+    if (facDenied) { paintCrumb(); emptyMsg(body, "Sem permissão", "Seu acesso ainda não foi aprovado, ou as regras do Firestore para “materials” ainda não foram publicadas."); return; }
+    if (!facLoaded) { paintCrumb(); emptyMsg(body, "Carregando…", ""); return; }
+    if (Date.now() > facHold) {
+      if (facSel.p && !aulasOf(facSel.p).length) { facSel.p = ""; facSel.m = ""; }
+      if (facSel.m && !aulasOf(facSel.p, facSel.m).length) facSel.m = "";
+    }
+    paintCrumb();
+    if (canDelete) {
+      var used = mats.reduce(function (t, a) { return t + a.files.reduce(function (x, f) { return x + f.size; }, 0); }, 0);
+      info.textContent = "Espaço usado pelos arquivos: " + fmtSize(used) + " de cerca de 1 GB (limite gratuito do banco).";
+      if (used > FAC_QUOTA * 0.8) info.className = "warn";
+    }
+    var q = $("facQ").value.trim().toLowerCase();
+    if (!mats.length) {
+      emptyMsg(body, "Nenhum material ainda", canDelete ? "Crie a primeira aula: ela cria também o período, a matéria e a unidade." : "Quando o material for publicado, ele aparece aqui.",
+        canDelete ? fxBtn("+ Nova aula", function () { facOpenForm(null); }, "btn primary") : null);
+      return;
+    }
+    if (q) return facSearch(body, q);
+    if (!facSel.p) return facPeriodos(body);
+    if (!facSel.m) return facMaterias(body);
+    facUnidades(body);
+  }
+  function fcard(grid, title, sub, go, acts) {
+    var c = fx("div", "fcard"), b = fx("button", "fmain"); b.type = "button";
+    b.appendChild(fx("span", "ft", title)); b.appendChild(fx("span", "fs", sub)); b.addEventListener("click", go); c.appendChild(b);
+    if (acts && acts.length) { var r = fx("div", "facts"); acts.forEach(function (a) { r.appendChild(fxBtn(a[0], a[1])); }); c.appendChild(r); }
+    grid.appendChild(c);
+  }
+  function facPeriodos(body) {
+    var grid = fx("div", "fgrid");
+    facUniq(mats.map(function (a) { return a.periodo; })).forEach(function (p) {
+      var as = aulasOf(p), ms = facUniq(as.map(function (a) { return a.materia; }));
+      fcard(grid, p, plural(ms.length, "matéria", "matérias") + " · " + plural(as.length, "aula", "aulas"),
+        function () { facSel.p = p; facSel.m = ""; renderFac(); }, canDelete ? [["Renomear", function () { renameLevel("periodo", p, {}); }]] : []);
+    });
+    body.appendChild(grid);
+  }
+  function facMaterias(body) {
+    var grid = fx("div", "fgrid"), p = facSel.p;
+    facUniq(aulasOf(p).map(function (a) { return a.materia; })).forEach(function (m) {
+      var as = aulasOf(p, m), us = facUniq(as.map(function (a) { return a.unidade; }));
+      fcard(grid, m, plural(us.length, "unidade", "unidades") + " · " + plural(as.length, "aula", "aulas"),
+        function () { facSel.m = m; renderFac(); }, canDelete ? [["Renomear", function () { renameLevel("materia", m, { p: p }); }]] : []);
+    });
+    body.appendChild(grid);
+  }
+  function facUnidades(body) {
+    var p = facSel.p, m = facSel.m, as = aulasOf(p, m);
+    facUniq(as.map(function (a) { return a.unidade; })).forEach(function (u) {
+      var list = as.filter(function (a) { return a.unidade === u; }).sort(byOrd), key = p + "|" + m + "|" + u, closed = !!facClosed[key];
+      var sec = fx("section", "funit"), hd = fx("div", "fuhead");
+      var tg = fx("button", "ftog"); tg.type = "button"; tg.setAttribute("aria-expanded", String(!closed)); tg.setAttribute("aria-label", (closed ? "Abrir " : "Recolher ") + u);
+      tg.innerHTML = '<span aria-hidden="true">▾</span>';
+      tg.addEventListener("click", function () { facClosed[key] = !facClosed[key]; writeLS("links-de-estudo-fac-fechadas", facClosed); renderFac(); });
+      hd.appendChild(tg); hd.appendChild(fx("h3", "", u)); hd.appendChild(fx("span", "gn", plural(list.length, "aula", "aulas")));
+      if (canDelete) {
+        var ac = fx("div", "facts");
+        ac.appendChild(fxBtn("+ Aula", function () { facOpenForm(null, { p: p, m: m, u: u }); }));
+        ac.appendChild(fxBtn("Renomear", function () { renameLevel("unidade", u, { p: p, m: m }); }));
+        hd.appendChild(ac);
+      }
+      sec.appendChild(hd);
+      if (!closed) list.forEach(function (a) { sec.appendChild(aulaEl(a, list, false)); });
+      body.appendChild(sec);
+    });
+  }
+  function facSearch(body, q) {
+    var res = mats.filter(function (a) {
+      return (a.title + " " + a.desc + " " + a.periodo + " " + a.materia + " " + a.unidade + " " + a.files.map(function (f) { return f.name; }).join(" ")).toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return cmpN(a.periodo, b.periodo) || cmpN(a.materia, b.materia) || cmpN(a.unidade, b.unidade) || byOrd(a, b); });
+    if (!res.length) { emptyMsg(body, "Nada encontrado", "Tente outro termo."); return; }
+    var box = fx("div", "funit"); res.forEach(function (a) { box.appendChild(aulaEl(a, null, true)); }); body.appendChild(box);
+  }
+  function aulaEl(a, sib, showPath) {
+    var c = fx("article", "faula");
+    if (showPath) c.appendChild(fxBtn(a.periodo + " › " + a.materia + " › " + a.unidade, function () { facSel.p = a.periodo; facSel.m = a.materia; $("facQ").value = ""; renderFac(); }, "fpath"));
+    c.appendChild(fx("h4", "", a.title));
+    if (a.desc) c.appendChild(fx("p", "fdesc", a.desc));
+    var ul = fx("ul", "ffiles");
+    if (!a.files.length) ul.appendChild(fx("li", "fnone", "Sem arquivos nesta aula."));
+    a.files.forEach(function (f) {
+      var li = fx("li"); li.appendChild(fx("span", "", fileIcon(f))); li.appendChild(fx("span", "fn", f.name)); li.appendChild(fx("span", "fz", fmtSize(f.size)));
+      var fb = fx("div", "fb");
+      if (fileKind(f) !== "other") { var vb = fxBtn("Visualizar", function () { facAct(vb, "Abrindo", a, f, function (blob) { showViewer(f, blob); }); }); vb.setAttribute("aria-label", "Visualizar " + f.name); fb.appendChild(vb); }
+      var db2 = fxBtn("Baixar", function () { facAct(db2, "Baixando", a, f, function (blob) { saveBlob(blob, f.name); }); }); db2.setAttribute("aria-label", "Baixar " + f.name);
+      if (fileKind(f) === "other") db2.className = "pri";
+      fb.appendChild(db2); li.appendChild(fb); ul.appendChild(li);
+    });
+    c.appendChild(ul);
+    if (canDelete) {
+      var ed = fx("div", "fedit");
+      if (sib && !showPath) {
+        var i = sib.indexOf(a);
+        var up = fxBtn("▲", function () { facMove(a, sib, -1); }); up.title = "Subir"; up.setAttribute("aria-label", "Subir aula"); up.disabled = i <= 0;
+        var dn = fxBtn("▼", function () { facMove(a, sib, 1); }); dn.title = "Descer"; dn.setAttribute("aria-label", "Descer aula"); dn.disabled = i >= sib.length - 1;
+        ed.appendChild(up); ed.appendChild(dn);
+      }
+      ed.appendChild(fxBtn("Editar", function () { facOpenForm(a); }));
+      ed.appendChild(fxBtn("Excluir", function () { facDelete(a); }));
+      c.appendChild(ed);
+    }
+    return c;
+  }
+
+  /* ---- ler arquivo (junta os pedaços) ---- */
+  function facGet(a, f, onP) {
+    var key = a.id + "/" + f.id; if (facBlobs[key]) return Promise.resolve(facBlobs[key]);
+    var ids = [], done = 0; for (var i = 0; i < f.n; i++) ids.push(chunkId(f.id, i));
+    return Promise.all(ids.map(function (id) {
+      return F.getDoc(F.doc(db, "materials", a.id, "chunks", id)).then(function (s) {
+        if (!s.exists()) throw new Error("pedaço ausente"); done++; if (onP) onP(done, ids.length); return s.data().d.toUint8Array();
+      });
+    })).then(function (parts) {
+      var blob = new Blob(parts, { type: f.type || mimeOf(f.name) });
+      facBlobs[key] = blob; facBlobOrder.push(key); while (facBlobOrder.length > 4) delete facBlobs[facBlobOrder.shift()];
+      return blob;
+    });
+  }
+  function facAct(btn, label, a, f, then) {
+    var t = btn.textContent; btn.disabled = true;
+    facGet(a, f, function (d, n) { btn.textContent = label + " " + d + "/" + n; })
+      .then(then).catch(function (e) { toast(e && e.code === "permission-denied" ? "Sem permissão para abrir este arquivo." : "Não foi possível carregar o arquivo. Tente de novo."); })
+      .then(function () { btn.disabled = false; btn.textContent = t; });
+  }
+  function saveBlob(blob, name) {
+    var u = URL.createObjectURL(blob), x = document.createElement("a"); x.href = u; x.download = name; x.rel = "noopener"; document.body.appendChild(x); x.click(); x.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+  }
+  function closeViewerUrl() { if (facViewUrl) { URL.revokeObjectURL(facViewUrl); facViewUrl = null; } $("fvBody").innerHTML = ""; facCur = null; }
+  function showViewer(f, blob) {
+    closeViewerUrl(); facCur = { f: f, blob: blob };
+    var k = fileKind(f), body = $("fvBody"), type = k === "pdf" ? "application/pdf" : k === "txt" ? "text/plain;charset=utf-8" : (f.type || mimeOf(f.name));
+    facViewUrl = URL.createObjectURL(new Blob([blob], { type: type }));
+    $("fvName").textContent = f.name;
+    if (k === "pdf" || k === "txt") { var fr = document.createElement("iframe"); fr.title = f.name; fr.src = facViewUrl; body.appendChild(fr); }
+    else if (k === "img") { var im = document.createElement("img"); im.alt = f.name; im.src = facViewUrl; body.appendChild(im); }
+    else if (k === "video") { var v = document.createElement("video"); v.controls = true; v.src = facViewUrl; body.appendChild(v); }
+    else if (k === "audio") { var au = document.createElement("audio"); au.controls = true; au.src = facViewUrl; body.appendChild(au); }
+    else body.appendChild(fx("p", "fv-none", "Sem pré-visualização para este tipo de arquivo. Use Baixar."));
+    $("facView").showModal();
+  }
+  $("fvDl").addEventListener("click", function () { if (facCur) saveBlob(facCur.blob, facCur.f.name); });
+  $("fvTab").addEventListener("click", function () { if (facViewUrl) window.open(facViewUrl, "_blank"); });
+  $("fvClose").addEventListener("click", function () { $("facView").close(); });
+  $("facView").addEventListener("close", closeViewerUrl);
+
+  /* ---- criar / editar aula ---- */
+  function fillDl(id, vals) { var dl = $(id); dl.innerHTML = ""; vals.forEach(function (v) { var o = document.createElement("option"); o.value = v; dl.appendChild(o); }); }
+  function fillFacLists() {
+    var p = facClean($("fcPer").value, 60), m = facClean($("fcMat").value);
+    fillDl("dlPer", facUniq(mats.map(function (a) { return a.periodo; })));
+    fillDl("dlMat", facUniq(aulasOf(p).map(function (a) { return a.materia; })));
+    fillDl("dlUni", facUniq(aulasOf(p, m).map(function (a) { return a.unidade; })));
+  }
+  ["fcPer", "fcMat"].forEach(function (id) { $(id).addEventListener("input", fillFacLists); });
+  function paintFacFiles() {
+    var ul = $("fcFiles"); ul.innerHTML = ""; if (!facForm) return;
+    facForm.keep.forEach(function (f) {
+      var li = fx("li"); li.appendChild(fx("span", "", fileIcon(f) + " " + f.name + " (" + fmtSize(f.size) + ")"));
+      li.appendChild(fxBtn("Remover", function () { facForm.keep.splice(facForm.keep.indexOf(f), 1); facForm.gone.push(f); paintFacFiles(); })); ul.appendChild(li);
+    });
+    facForm.add.forEach(function (file) {
+      var li = fx("li"); li.appendChild(fx("span", "", "🆕 " + file.name + " (" + fmtSize(file.size) + ")"));
+      li.appendChild(fxBtn("Tirar", function () { facForm.add.splice(facForm.add.indexOf(file), 1); paintFacFiles(); })); ul.appendChild(li);
+    });
+  }
+  function facOpenForm(a, pre) {
+    if (!canDelete) { toast("Só o dono e quem tem acesso total podem postar material."); return; }
+    facForm = { id: a ? a.id : uid(), orig: a || null, keep: a ? a.files.slice() : [], gone: [], add: [] };
+    $("facDlgTitle").textContent = a ? "Editar aula" : "Nova aula";
+    $("fcPer").value = a ? a.periodo : (pre ? pre.p : facSel.p);
+    $("fcMat").value = a ? a.materia : (pre ? pre.m : facSel.m);
+    $("fcUni").value = a ? a.unidade : (pre ? pre.u : "");
+    $("fcTit").value = a ? a.title : ""; $("fcDes").value = a ? a.desc : "";
+    $("fcFil").value = ""; $("fcErr").textContent = ""; $("fcProg").textContent = ""; $("fcSave").disabled = false;
+    fillFacLists(); paintFacFiles(); $("facDlg").showModal();
+    ($("fcPer").value ? ($("fcMat").value ? ($("fcUni").value ? $("fcTit") : $("fcUni")) : $("fcMat")) : $("fcPer")).focus();
+  }
+  $("fcFil").addEventListener("change", function () {
+    if (!facForm) return; var err = "";
+    Array.prototype.forEach.call(this.files, function (f) {
+      if (!f.size) err += "“" + f.name + "” está vazio. ";
+      else if (f.size > FAC_MAX) err += "“" + f.name + "” passa de 25 MB. ";
+      else if (facForm.keep.length + facForm.add.length >= FAC_FILES) err += "Máximo de " + FAC_FILES + " arquivos por aula. ";
+      else facForm.add.push(f);
+    });
+    this.value = ""; $("fcErr").textContent = err; paintFacFiles();
+  });
+  $("fcCancel").addEventListener("click", function () { if (!facBusy) $("facDlg").close(); });
+  $("facDlg").addEventListener("cancel", function (e) { if (facBusy) e.preventDefault(); });
+  $("facAdd").addEventListener("click", function () { facOpenForm(null); });
+  $("facQ").addEventListener("input", renderFac);
+
+  function readBytes(file) {
+    if (file.arrayBuffer) return file.arrayBuffer().then(function (b) { return new Uint8Array(b); });
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(new Uint8Array(r.result)); }; r.onerror = function () { rej(r.error); }; r.readAsArrayBuffer(file); });
+  }
+  function facDeleteChunks(aulaId, f) {
+    var wb = F.writeBatch(db); for (var i = 0; i < f.n; i++) wb.delete(F.doc(db, "materials", aulaId, "chunks", chunkId(f.id, i)));
+    return wb.commit().catch(function () {});
+  }
+  function facUpload(aulaId, file, onP) {
+    return readBytes(file).then(function (u8) {
+      var fid = uid(), n = Math.max(1, Math.ceil(u8.length / FAC_CHUNK)), i = 0;
+      var meta = { id: fid, name: file.name.slice(0, 120), size: u8.length, type: file.type || mimeOf(file.name), n: n };
+      function step() {
+        if (i >= n) return Promise.resolve(meta);
+        var wb = F.writeBatch(db), end = Math.min(n, i + 3);
+        for (var j = i; j < end; j++) wb.set(F.doc(db, "materials", aulaId, "chunks", chunkId(fid, j)), { f: fid, i: j, d: F.Bytes.fromUint8Array(u8.slice(j * FAC_CHUNK, (j + 1) * FAC_CHUNK)) });
+        return wb.commit().then(function () { i = end; onP(Math.round(i / n * 100)); return step(); });
+      }
+      return step().catch(function (e) { return facDeleteChunks(aulaId, meta).then(function () { throw e; }); });
+    });
+  }
+  function nextOrd(p, m, u) { var o = 0; aulasOf(p, m, u).forEach(function (a) { if (typeof a.ord === "number" && a.ord > o) o = a.ord; }); return o + 1; }
+  $("facForm").addEventListener("submit", function (e) {
+    e.preventDefault(); if (facBusy || !facForm) return;
+    var fm = facForm, per = facClean($("fcPer").value, 60), mat = facClean($("fcMat").value), uni = facClean($("fcUni").value), tit = facClean($("fcTit").value, 120), des = String($("fcDes").value || "").trim().slice(0, 600);
+    if (!per || !mat || !uni || !tit) { $("fcErr").textContent = "Preencha período, matéria, unidade e nome da aula."; return; }
+    $("fcErr").textContent = ""; facBusy = true; $("fcSave").disabled = true;
+    var uploaded = [], seq = Promise.resolve();
+    fm.add.forEach(function (file, idx) {
+      seq = seq.then(function () {
+        return facUpload(fm.id, file, function (pct) { $("fcProg").textContent = "Enviando “" + file.name + "” (" + (idx + 1) + "/" + fm.add.length + ") — " + pct + "%"; }).then(function (meta) { uploaded.push(meta); });
+      });
+    });
+    seq.then(function () {
+      var o = fm.orig, moved = !o || o.periodo !== per || o.materia !== mat || o.unidade !== uni;
+      var doc = { periodo: per, materia: mat, unidade: uni, title: tit, desc: des, files: fm.keep.concat(uploaded),
+                  ord: (!moved && o.ord != null) ? o.ord : nextOrd(per, mat, uni), added: o ? (o.added || Date.now()) : Date.now() };
+      $("fcProg").textContent = "Salvando…";
+      return F.setDoc(F.doc(db, "materials", fm.id), doc);
+    }).then(function () {
+      fm.gone.forEach(function (f) { facDeleteChunks(fm.id, f); });
+      facSel.p = per; facSel.m = mat; facHold = Date.now() + 4000; $("facQ").value = ""; facBusy = false; $("facDlg").close(); renderFac();
+    }).catch(function (err) {
+      uploaded.forEach(function (meta) { facDeleteChunks(fm.id, meta); });
+      $("fcErr").textContent = err && err.code === "permission-denied" ? "Sem permissão para salvar. Publique as regras do Firestore para “materials”." : "Não foi possível salvar. Tente de novo.";
+    }).then(function () { facBusy = false; $("fcSave").disabled = false; $("fcProg").textContent = ""; });
+  });
+  function facDelete(a) {
+    if (!canDelete || !confirm("Excluir a aula “" + a.title + "” e todos os arquivos dela?")) return;
+    var wb = F.writeBatch(db);
+    a.files.forEach(function (f) { for (var i = 0; i < f.n; i++) wb.delete(F.doc(db, "materials", a.id, "chunks", chunkId(f.id, i))); });
+    wb.delete(F.doc(db, "materials", a.id)); wb.commit().catch(fail);
+  }
+  function facMove(a, sib, dir) {
+    var i = sib.indexOf(a), j = i + dir; if (i < 0 || j < 0 || j >= sib.length) return;
+    var arr = sib.slice(); arr.splice(i, 1); arr.splice(j, 0, a);
+    var wb = F.writeBatch(db); arr.forEach(function (x, k) { if (x.ord !== k + 1) { x.ord = k + 1; wb.update(F.doc(db, "materials", x.id), { ord: k + 1 }); } });
+    renderFac(); wb.commit().catch(fail);
+  }
+  function renameLevel(level, oldName, ctx) {
+    if (!canDelete) return;
+    var label = level === "periodo" ? "período" : level === "materia" ? "matéria" : "unidade";
+    var n = facClean(prompt("Novo nome do " + label + ":", oldName), level === "periodo" ? 60 : 80); if (!n || n === oldName) return;
+    var hit = mats.filter(function (a) {
+      if (level === "periodo") return a.periodo === oldName;
+      if (level === "materia") return a.periodo === ctx.p && a.materia === oldName;
+      return a.periodo === ctx.p && a.materia === ctx.m && a.unidade === oldName;
+    });
+    var prev = { p: facSel.p, m: facSel.m }; facHold = Date.now() + 4000;
+    if (level === "periodo" && facSel.p === oldName) facSel.p = n;
+    if (level === "materia" && facSel.m === oldName) facSel.m = n;
+    var jobs = [];
+    for (var k = 0; k < hit.length; k += 400) {
+      var wb = F.writeBatch(db); hit.slice(k, k + 400).forEach(function (a) { var d = {}; d[level] = n; wb.update(F.doc(db, "materials", a.id), d); }); jobs.push(wb.commit());
+    }
+    Promise.all(jobs).catch(function (e) { facSel.p = prev.p; facSel.m = prev.m; renderFac(); fail(e); });
   }
 
   /* ---------- Intro ---------- */
