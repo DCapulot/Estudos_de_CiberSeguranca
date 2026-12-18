@@ -555,6 +555,24 @@
   </form>
 </dialog>
 
+<dialog id="tabDlg">
+  <form id="tabForm" method="dialog" novalidate>
+    <h2>Repartições liberadas</h2>
+    <p class="help" id="tabWho"></p>
+    <div class="field">
+      <label style="display:flex;gap:.5rem;align-items:center;font-weight:400"><input type="radio" name="tabMode" value="all" style="width:auto;margin:0"> Todas as repartições</label>
+      <label style="display:flex;gap:.5rem;align-items:center;font-weight:400"><input type="radio" name="tabMode" value="some" style="width:auto;margin:0"> Só as que eu escolher</label>
+      <label style="display:flex;gap:.5rem;align-items:center;font-weight:400"><input type="radio" name="tabMode" value="none" style="width:auto;margin:0"> Nenhuma</label>
+    </div>
+    <div class="field" id="tabList"></div>
+    <div class="err" id="tabErr" role="alert"></div>
+    <div class="row-btns">
+      <button class="btn" type="button" id="tabCancel">Cancelar</button>
+      <button class="btn primary" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="acc">
   <form id="accForm" method="dialog" novalidate>
     <h2>Quem tem acesso</h2>
@@ -732,6 +750,7 @@
   var A, B, F, auth, db;
   var user = null, role = "none", canEdit = false, canDelete = false, isOwner = false, locked = false;
   var unsubLinks = null, unsubEditors = null, unsubReqs = null, editorsList = [], reqList = [], reqStatus = "", gateSkipped = false;
+  var myTabs = null; /* null = todas as repartições; lista = só essas (lista vazia = nenhuma) */
   var dirty = {}, saveT = {}, deferRender = false;
   var ROLE_TXT = { owner: "dono", editor: "acesso total", contributor: "colaborador", viewer: "só vê", none: "aguardando aprovação do dono" };
 
@@ -800,7 +819,9 @@
 
   function subscribeLinks() {
     if (unsubLinks) { unsubLinks(); unsubLinks = null; }
-    unsubLinks = F.onSnapshot(F.collection(db, "links"), function (snap) {
+    var lq = linksQuery();
+    if (!lq) { links = []; loaded = true; locked = false; paintGate(); render(); return; }
+    unsubLinks = F.onSnapshot(lq, function (snap) {
       locked = false;
       var local = {}; links.forEach(function (l) { local[l.id] = l; });
       links = snap.docs.map(function (d) {
@@ -823,12 +844,26 @@
   });
 
   function applyRole(r) { role = r; isOwner = r === "owner"; canEdit = r === "owner" || r === "editor" || r === "contributor"; canDelete = r === "owner" || r === "editor"; }
+  function parseTabs(t) { return Array.isArray(t) ? t.filter(function (x) { return typeof x === "string"; }).slice(0, 60) : null; }
+  function restricted() { return !isOwner && myTabs !== null; }
+  function canSeeTab(id) { if (!restricted()) return true; if (id === "fav") return myTabs.length > 0; return myTabs.indexOf(id) >= 0; }
+  function tabsLabel(t) { if (!Array.isArray(t)) return "todas"; if (!t.length) return "nenhuma"; return t.length + (t.length === 1 ? " repartição" : " repartições"); }
+  function limitedTabs() { return (myTabs || []).filter(function (x) { return x !== "fav"; }).slice(0, 30); }
+  function linksQuery() {
+    var c = F.collection(db, "links");
+    if (!restricted()) return c;
+    var t = limitedTabs();
+    return t.length ? F.query(c, F.where("section", "in", t)) : null;
+  }
+  function ensureSection() { if (canSeeTab(section)) return; var f = allTabs()[0]; section = f ? f.id : ""; }
   function resolveRole(u) {
+    myTabs = null;
     if (!u || !u.email || !u.emailVerified) return Promise.resolve("none");
     var email = u.email.toLowerCase();
     if (email === OWNER_EMAIL.toLowerCase()) return Promise.resolve("owner");
     return F.getDoc(F.doc(db, "editors", email)).then(function (s) {
       var r = s.exists() ? s.data().role : "none";
+      myTabs = parseTabs(s.exists() ? s.data().tabs : null);
       return (r === "editor" || r === "contributor" || r === "viewer") ? r : "none";
     }).catch(function () { return "none"; });
   }
@@ -854,7 +889,7 @@
       paintAccess(); paintConn();
     }, function () {});
     unsubEditors = F.onSnapshot(F.collection(db, "editors"), function (snap) {
-      editorsList = snap.docs.map(function (d) { return { email: d.id, role: d.data().role }; })
+      editorsList = snap.docs.map(function (d) { return { email: d.id, role: d.data().role, tabs: d.data().tabs }; })
         .sort(function (a, b) { return a.email.localeCompare(b.email); });
       paintAccess();
     }, function () {});
@@ -1122,6 +1157,13 @@
   function renderList() {
     var ul = $("list"); ul.innerHTML = "";
     var items = visible(), total = links.filter(inSec).length;
+    if (!section) {
+      var le = document.createElement("li"); le.className = "empty";
+      var lh = document.createElement("h2"), lp = document.createElement("p");
+      lh.textContent = "Nenhuma repartição liberada"; lp.textContent = "O dono ainda não liberou nenhuma repartição para a sua conta.";
+      le.appendChild(lh); le.appendChild(lp); ul.appendChild(le);
+      $("count").textContent = ""; $("grpAdd").hidden = true; return;
+    }
     var gl = (section === "fav" || locked) ? [] : groupsOf(section);
     $("grpAdd").hidden = !(canDelete && section !== "fav" && !locked);
     $("count").textContent = total === 0 ? "" : items.length + (items.length === 1 ? " link" : " links") + (items.length !== total ? " de " + total : "");
@@ -1392,11 +1434,11 @@
   $("statusFilter").addEventListener("change", renderList);
   $("typeFilter").addEventListener("change", renderList);
   function renderSection() {
-    paintTabs(); paintBar(); syncChat();
+    ensureSection(); paintTabs(); paintBar(); syncChat();
     var job = section === "vaga", L = LABELS[section] || LABELS.estudo;
     document.querySelectorAll(".sections button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.sec === section)); });
     $("sub").textContent = isFacSec() ? "Material da faculdade por período, matéria e unidade. Visível só para membros." : section === "fav" ? "Seus links favoritos, de todas as repartições." : job ? "Sites e anúncios de vagas em segurança, para Blue e Red team." : (isCustom() ? "Repartição: " + ((curTab() || {}).name || "") : "Seus links de Blue team e Red team, num só lugar.");
-    $("add").hidden = section === "fav";
+    $("add").hidden = section === "fav" || !section;
     if (isFacSec()) subscribeMaterials();
     $("catTitle").textContent = job ? "Cargos e áreas" : "Matérias";
     $("add").textContent = job ? "Adicionar vaga" : "Adicionar link";
@@ -1442,7 +1484,7 @@
     var b = BUILTIN[id], o = ov[id] || {};
     return { id: id, builtin: true, kind: id === "fac" ? "fac" : "links", name: o.name || b.name, icon: typeof o.icon === "string" ? o.icon : b.icon, color: o.color || "", order: typeof o.order === "number" ? o.order : b.order };
   }
-  function allTabs() { return Object.keys(BUILTIN).map(builtinTab).concat(spaces).sort(function (a, b) { return a.order - b.order; }); }
+  function allTabs() { return Object.keys(BUILTIN).map(builtinTab).concat(spaces).filter(function (x) { return canSeeTab(x.id); }).sort(function (a, b) { return a.order - b.order; }); }
   function curTab() { return allTabs().filter(function (x) { return x.id === section; })[0] || null; }
   function tabLabel(x) { return (x.icon ? x.icon + " " : "") + x.name; }
   function isChat() { var x = curSpace(); return !!x && x.kind === "chat"; }
@@ -1618,7 +1660,7 @@
     var pend = reqList.filter(function (p) { return p.status === "pending"; }).length;
     $("access").textContent = pend ? "Acesso (" + pend + ")" : "Acesso";
     paintGate();
-    $("add").hidden = !canEdit;
+    $("add").hidden = !canEdit || !section;
   }
   var authMode = "login", IDLE_MS = 15 * 60 * 1000, idleT = null, lastAct = 0;
   function paintGate() {
@@ -1731,7 +1773,7 @@
   var adlg = $("acc");
   function grant(email, r) {
     var b = F.writeBatch(db);
-    b.set(F.doc(db, "editors", email), { role: r, addedAt: Date.now() });
+    b.set(F.doc(db, "editors", email), { role: r, addedAt: Date.now(), tabs: "all" });
     b.delete(F.doc(db, "requests", email));
     return b.commit().then(function () { toast("Acesso concedido a " + email); }).catch(fail);
   }
@@ -1771,13 +1813,16 @@
       });
       sel.value = p.role;
       sel.addEventListener("change", function () {
-        F.setDoc(F.doc(db, "editors", p.email), { role: sel.value, addedAt: Date.now() }).catch(fail);
+        F.setDoc(F.doc(db, "editors", p.email), { role: sel.value, addedAt: Date.now() }, { merge: true }).catch(fail);
       });
       var x = document.createElement("button"); x.type = "button"; x.className = "btn danger"; x.textContent = "Remover";
       x.addEventListener("click", function () {
         if (confirm("Remover o acesso de " + p.email + "?")) F.deleteDoc(F.doc(db, "editors", p.email)).catch(fail);
       });
-      li.appendChild(em); li.appendChild(sel); li.appendChild(x); ul.appendChild(li);
+      var tb = document.createElement("button"); tb.type = "button"; tb.className = "btn"; tb.textContent = "Repartições: " + tabsLabel(p.tabs);
+      tb.setAttribute("aria-label", "Escolher as repartições de " + p.email);
+      tb.addEventListener("click", function () { openTabs(p.email, p.tabs); });
+      li.appendChild(em); li.appendChild(tb); li.appendChild(sel); li.appendChild(x); ul.appendChild(li);
     });
   }
   $("access").addEventListener("click", function () { if (!isOwner) return; $("aErr").textContent = ""; paintAccess(); adlg.showModal(); });
@@ -1787,9 +1832,43 @@
     var em = $("aEmail").value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $("aErr").textContent = "Digite um e-mail válido."; return; }
     if (em === OWNER_EMAIL.toLowerCase()) { $("aErr").textContent = "Esse e-mail já é o do dono."; return; }
-    F.setDoc(F.doc(db, "editors", em), { role: $("aRole").value, addedAt: Date.now() })
+    F.setDoc(F.doc(db, "editors", em), editorsList.some(function (x) { return x.email === em; }) ? { role: $("aRole").value, addedAt: Date.now() } : { role: $("aRole").value, addedAt: Date.now(), tabs: "all" }, { merge: true })
       .then(function () { $("aEmail").value = ""; $("aErr").textContent = ""; toast("Acesso concedido a " + em); })
       .catch(function (err) { $("aErr").textContent = err && err.code === "permission-denied" ? "Só o dono pode alterar a lista." : "Não foi possível salvar."; });
+  });
+
+  var tabEmail = null, tabDlg = $("tabDlg");
+  function tabMode() { var r = document.querySelector('input[name="tabMode"]:checked'); return r ? r.value : "all"; }
+  function paintTabList() { $("tabList").hidden = tabMode() !== "some"; }
+  function openTabs(email, cur) {
+    if (!isOwner) return;
+    tabEmail = email;
+    var arr = Array.isArray(cur) ? cur : null, mode = arr === null ? "all" : (arr.length ? "some" : "none");
+    document.querySelector('input[name="tabMode"][value="' + mode + '"]').checked = true;
+    var box = $("tabList"); box.innerHTML = "";
+    allTabs().filter(function (x) { return x.id !== "fav"; }).forEach(function (x) {
+      var lb = document.createElement("label"), cb = document.createElement("input");
+      lb.style.cssText = "display:flex;gap:.5rem;align-items:center;font-weight:400";
+      cb.type = "checkbox"; cb.value = x.id; cb.style.cssText = "width:auto;margin:0"; cb.checked = !!arr && arr.indexOf(x.id) >= 0;
+      lb.appendChild(cb); lb.appendChild(document.createTextNode(tabLabel(x))); box.appendChild(lb);
+    });
+    $("tabWho").textContent = "Pessoa: " + email; $("tabErr").textContent = "";
+    paintTabList(); tabDlg.showModal();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="tabMode"]'), function (r) { r.addEventListener("change", paintTabList); });
+  $("tabCancel").addEventListener("click", function () { tabDlg.close(); });
+  $("tabForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var m = tabMode(), v;
+    if (m === "all") v = "all";
+    else if (m === "none") v = [];
+    else {
+      v = Array.prototype.map.call($("tabList").querySelectorAll("input:checked"), function (i) { return i.value; });
+      if (!v.length) { $("tabErr").textContent = "Marque pelo menos uma repartição, ou escolha Nenhuma."; return; }
+    }
+    F.setDoc(F.doc(db, "editors", tabEmail), { tabs: v }, { merge: true })
+      .then(function () { tabDlg.close(); toast("Repartições de " + tabEmail + " atualizadas. Vale no próximo acesso da pessoa."); })
+      .catch(fail);
   });
 
   try { gateSkipped = sessionStorage.getItem("links-de-estudo-skip") === "1"; } catch (e) {}
@@ -1828,7 +1907,13 @@
   }
   function subscribeMaterials() {
     if (unsubMat || !db || !user || !user.emailVerified || role === "none") return;
-    unsubMat = F.onSnapshot(F.collection(db, "materials"), function (snap) {
+    var mq = F.collection(db, "materials");
+    if (restricted()) {
+      var mt = limitedTabs();
+      if (!mt.length) { mats = []; facLoaded = true; facDenied = false; renderFac(); return; }
+      mq = F.query(mq, F.where("space", "in", mt));
+    }
+    unsubMat = F.onSnapshot(mq, function (snap) {
       mats = snap.docs.map(function (d) { return cleanMat(d.id, d.data()); });
       facLoaded = true; facDenied = false; renderFac();
     }, function (err) {
